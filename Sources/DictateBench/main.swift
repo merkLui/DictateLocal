@@ -9,10 +9,11 @@ Usage: DictateBench <file> [--fast]      stream an audio file through the real d
        DictateBench --cleanup <jsonl>    install Spokenly and clean each line's "src" field
        DictateBench --lists              format each line from stdin as a list
        DictateBench --claude [low]       clean each line from stdin with Claude; key in ANTHROPIC_API_KEY
-       Add --ultra to use Parakeet Ultra instead of Nemotron. Unit tests run with scripts/test.sh.
+       Add --nano or --ultra to use Cohere Transcribe Nano or Parakeet Ultra instead of Nemotron. Unit tests run with scripts/test.sh.
 """
 
-let speechModel: SpeechModel = CommandLine.arguments.contains("--ultra") ? .parakeetUltra : .nemotron
+let speechModel: SpeechModel = CommandLine.arguments.contains("--ultra") ? .parakeetUltra
+    : CommandLine.arguments.contains("--nano") ? .cohereNano : .nemotron
 
 func stream(path: String, fast: Bool) async throws {
     let file = try AVAudioFile(forReading: URL(fileURLWithPath: path), commonFormat: .pcmFormatFloat32, interleaved: false)

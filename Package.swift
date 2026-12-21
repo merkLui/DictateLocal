@@ -5,8 +5,8 @@ let package = Package(
     name: "DictateLocal",
     platforms: [.macOS("26.0")],
     dependencies: [
-        // Pinned on purpose: the Nemotron Unified port is new and its API is still moving.
-        .package(url: "https://github.com/FluidInference/FluidAudio.git", revision: "6924debcefeb0c52aa48350ef2e7f0ce0ce4e700"),
+        // Pinned on purpose: the ports of the speech models are new and their APIs are still moving.
+        .package(url: "https://github.com/FluidInference/FluidAudio.git", revision: "7e73ea3099706a21cf06e478c4440d1e9cdd0830"),
         // Its FoundationModels integration needs macOS 27, so that trait stays off.
         .package(url: "https://github.com/ml-explore/mlx-swift-lm.git", exact: "3.32.3", traits: [])
     ],

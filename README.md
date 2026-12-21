@@ -15,7 +15,7 @@ It was built for people who mix languages, such as German with English tech term
 
 ## Features
 
-- **Types while you speak.** With NVIDIA Nemotron the text appears at the cursor about two seconds behind your voice. Parakeet Ultra instead inserts everything at once when you stop.
+- **Types while you speak.** With NVIDIA Nemotron the text appears at the cursor about two seconds behind your voice. Prefer accuracy? Cohere Transcribe Nano and Parakeet Ultra insert everything at once when you stop.
 - **Works in any app.** Text is typed into the focused field, including in Chromium-based browsers; outside a text field it is pasted or offered for copying.
 - **Your shortcut.** A single key such as `fn` or a function key, or a combination with a modifier. Hold to talk, tap to start and stop, or both.
 - **Optional cleanup.** Remove filler words on the Mac with Spokenly Cleanup, or let Claude Haiku fix misheard words and format lists, with your own Anthropic API key.
@@ -72,6 +72,7 @@ Choose under **Settings > Model**. Every option has an info button with details.
 | | Runs | What it does | Disk | Memory |
 | --- | --- | --- | --- | --- |
 | **NVIDIA Nemotron** (default) | On your Mac | Streams: types while you speak | 590 MB | about 110 MB |
+| **Cohere Transcribe Nano** | On your Mac | Inserts the whole text when you stop; the most accurate, also with background noise | 450 MB | about 100 MB |
 | **Parakeet Ultra** | On your Mac | Inserts the whole text when you stop | about 600 MB | about 150 MB |
 | **Spokenly Cleanup** | On your Mac | Removes filler words, adds punctuation | 331 MB | about 450 MB while in use |
 | **Format lists** | On your Mac | Turns dictated enumerations into bullet points, by fixed rules | none | none |
@@ -119,11 +120,11 @@ Speech models in `~/Library/Application Support/FluidAudio/Models`, the Spokenly
 brew uninstall --zap --cask dictatelocal
 ```
 
-Without Homebrew, delete the app, `~/Library/Application Support/DictateLocal`, the model folders `nemotron-labs-unified-asr` and `parakeet-ultra` in `~/Library/Application Support/FluidAudio/Models`, and `~/Library/Preferences/com.luismerk.DictateLocal.plist`.
+Without Homebrew, delete the app, `~/Library/Application Support/DictateLocal`, the model folders `nemotron-labs-unified-asr`, `cohere-transcribe-2.0-nano` and `parakeet-ultra` in `~/Library/Application Support/FluidAudio/Models`, and `~/Library/Preferences/com.luismerk.DictateLocal.plist`.
 
 ## Contributing
 
-Bug reports and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to build, test and submit changes, and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) how the app is put together. Coding agents start with [AGENTS.md](AGENTS.md). Please report security issues privately as described in [SECURITY.md](SECURITY.md).
+Bug reports and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to build, test and submit changes, [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) how the app is put together, and [docs/CODING_STANDARDS.md](docs/CODING_STANDARDS.md) how the code is written. Coding agents start with [AGENTS.md](AGENTS.md). Please report security issues privately as described in [SECURITY.md](SECURITY.md).
 
 ## License
 
