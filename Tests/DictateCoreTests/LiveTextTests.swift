@@ -22,4 +22,14 @@ struct LiveTextTests {
     func edit(typed: String, target: String, deleteCount: Int, insert: String) {
         #expect(LiveText.edit(from: typed, to: target) == .init(deleteCount: deleteCount, insert: insert))
     }
+
+    @Test("Only longer rewrites are replaced at once", arguments: [
+        ("Der Fix ", "Der Fix ist da.", false),
+        ("Das geht", "Das geht.", false),
+        ("also der Fix ist da", "Der Fix ist da.", true),
+        ("Der Fix ist da und fertig", "Der Fix", false),
+    ])
+    func isVisibleWhenTyped(typed: String, target: String, expected: Bool) {
+        #expect(LiveText.edit(from: typed, to: target).isVisibleWhenTyped == expected)
+    }
 }

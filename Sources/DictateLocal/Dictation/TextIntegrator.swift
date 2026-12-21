@@ -29,8 +29,10 @@ final class TextIntegrator {
     private let typingQueue = DispatchQueue(label: "DictateLocal.typing", qos: .userInteractive)
     private var clipboardToRestore: [NSPasteboardItem]?
     private var latestPasteChangeCount = 0
+    private var tailSelection: TailSelection?
 
     func captureActiveApp(typesLive: Bool) {
+        releaseTailSelection()
         initialApp = NSWorkspace.shared.frontmostApplication
         initialAppPID = initialApp?.processIdentifier ?? 0
         accumulatedText = ""
@@ -116,9 +118,82 @@ final class TextIntegrator {
         }
     }
 
+    /// Whether the final text should be pasted over the typed one instead of being retyped.
+    func shouldPasteFinalText(_ target: String) -> Bool {
+        guard isTypingLive else { return false }
+        // Pasted line breaks never send a chat message, unlike a typed Return.
+        return target.contains("\n") || LiveText.edit(from: liveTyped, to: target).isVisibleWhenTyped
+    }
+
     /// Replaces the typed text from its first difference on, pasting what follows.
-    /// The paste only happens once the deletion shows in the same field.
+    /// The old text is selected and swapped in one step where the field allows it, and deleted first elsewhere.
     func finishLiveTextByPasting(_ target: String, onSuccess: @escaping () -> Void, onFailure: @escaping () -> Void) {
+        let generation = captureGeneration
+        whenTypingFinished { [weak self] in
+            guard let self, self.captureGeneration == generation else { return }
+            let edit = LiveText.edit(from: self.liveTyped, to: target)
+            guard self.isTypingLive, edit.deleteCount > 0, let element = self.focusedTarget,
+                  self.isTargetStillFocused(strict: true),
+                  let selection = TailSelection(selecting: String(self.liveTyped.suffix(edit.deleteCount)), in: element) else {
+                self.cutAndPaste(target, onSuccess: onSuccess, onFailure: onFailure)
+                return
+            }
+            self.tailSelection = selection
+            self.pasteOverSelection(target, insert: edit.insert, generation: generation, retries: 10, onSuccess: onSuccess, onFailure: onFailure)
+        }
+    }
+
+    private func pasteOverSelection(_ target: String, insert: String, generation: Int, retries: Int, onSuccess: @escaping () -> Void, onFailure: @escaping () -> Void) {
+        guard captureGeneration == generation else { return }
+        guard selectionIsReplaceable else {
+            guard retries > 0 else {
+                perfLog("AX: Selection not confirmed; deleting the typed text instead")
+                releaseTailSelection()
+                whenRewritable(to: target) { [weak self] rewritable in
+                    guard let self, self.captureGeneration == generation else { return }
+                    guard rewritable else {
+                        self.stopLiveTyping()
+                        onFailure()
+                        return
+                    }
+                    self.cutAndPaste(target, onSuccess: onSuccess, onFailure: onFailure)
+                }
+                return
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.02) { [weak self] in
+                self?.pasteOverSelection(target, insert: insert, generation: generation, retries: retries - 1, onSuccess: onSuccess, onFailure: onFailure)
+            }
+            return
+        }
+        accumulatedText = insert
+        // The target is already in front, and activating it again would only show the selection longer.
+        pasteViaTransientClipboard(activatesTarget: false, canPaste: { [weak self] in
+            guard let self else { return false }
+            return self.captureGeneration == generation && self.selectionIsReplaceable
+        }, onSuccess: { [weak self] in
+            // A clipboard manager may have read the text instead, so a selection still left is released.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                guard let self, self.captureGeneration == generation else { return }
+                self.releaseTailSelection()
+            }
+            onSuccess()
+        }, onFailure: { [weak self] in
+            self?.releaseTailSelection()
+            onFailure()
+        })
+    }
+
+    private var selectionIsReplaceable: Bool {
+        isTargetStillFocused(strict: true) && tailSelection?.isActive == true
+    }
+
+    private func releaseTailSelection() {
+        tailSelection?.release()
+        tailSelection = nil
+    }
+
+    /// The paste only happens once the deletion shows in the same field.
+    private func cutAndPaste(_ target: String, onSuccess: @escaping () -> Void, onFailure: @escaping () -> Void) {
         let edit = LiveText.edit(from: liveTyped, to: target)
         updateLiveText(String(target.dropLast(edit.insert.count)))
         guard isTypingLive else {
@@ -413,7 +488,7 @@ final class TextIntegrator {
         }
     }
 
-    private func pasteViaTransientClipboard(canPaste: @escaping () -> Bool, onSuccess: @escaping () -> Void, onFailure: @escaping () -> Void) {
+    private func pasteViaTransientClipboard(activatesTarget: Bool = true, canPaste: @escaping () -> Bool, onSuccess: @escaping () -> Void, onFailure: @escaping () -> Void) {
         let pasteboard = NSPasteboard.general
         // A paste still waiting to restore the clipboard holds what belongs to the user.
         let previousItems = clipboardToRestore ?? deepCopy(items: pasteboard.pasteboardItems ?? [])
@@ -438,10 +513,10 @@ final class TextIntegrator {
         pasteboard.writeObjects([item])
         let ownChangeCount = pasteboard.changeCount
         latestPasteChangeCount = ownChangeCount
-        activateInitialTargetApp()
+        if activatesTarget { activateInitialTargetApp() }
 
-        // Post paste keystroke after a slight delay
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
+        // An app that was just activated needs a moment before it takes the keystroke.
+        DispatchQueue.main.asyncAfter(deadline: .now() + (activatesTarget ? 0.12 : 0.01)) {
             guard !IsSecureEventInputEnabled(), canPaste() else { return }
             self.postPasteKeystroke()
         }
