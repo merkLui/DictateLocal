@@ -12,10 +12,10 @@ struct TailSelection {
         guard !text.isEmpty,
               let cursor = Self.selectedRange(of: element), cursor.length == 0,
               let value = Self.string(kAXValueAttribute, of: element) as NSString?,
-              cursor.location <= value.length,
-              value.substring(to: cursor.location).hasSuffix(text) else { return nil }
-        let length = text.utf16.count
-        guard cursor.location >= length else { return nil }
+              case let length = text.utf16.count,
+              cursor.location >= length, cursor.location <= value.length,
+              // Literal, because a field that stores umlauts as two characters has a different length.
+              value.substring(to: cursor.location).utf16.suffix(length).elementsEqual(text.utf16) else { return nil }
         self.element = element
         self.text = text
         range = CFRange(location: cursor.location - length, length: length)
@@ -23,14 +23,18 @@ struct TailSelection {
     }
 
     var isActive: Bool {
-        guard let current = Self.selectedRange(of: element),
-              current.location == range.location, current.length == range.length else { return false }
-        return Self.string(kAXSelectedTextAttribute, of: element) == text
+        isRangeSelected && Self.string(kAXSelectedTextAttribute, of: element) == text
+    }
+
+    private var isRangeSelected: Bool {
+        guard let current = Self.selectedRange(of: element) else { return false }
+        return current.location == range.location && current.length == range.length
     }
 
     /// Puts the cursor back behind the text. A leftover selection would be lost with the next keystroke.
     func release() {
-        guard isActive else { return }
+        // Some fields do not tell their selected text, so the range has to be enough here.
+        guard isRangeSelected else { return }
         _ = Self.select(CFRange(location: range.location + range.length, length: 0), in: element)
     }
 
