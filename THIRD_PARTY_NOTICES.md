@@ -79,6 +79,7 @@ SOFTWARE.
 | Model | Used for | Source | License |
 | --- | --- | --- | --- |
 | NVIDIA Nemotron Unified ASR 0.6B, Core ML conversion | Speech recognition (streaming) | [FluidInference/nemotron-labs-unified-asr-0.6b-coreml](https://huggingface.co/FluidInference/nemotron-labs-unified-asr-0.6b-coreml) | [OpenMDW-1.1](https://huggingface.co/FluidInference/nemotron-labs-unified-asr-0.6b-coreml/blob/main/LICENSE.md) |
+| Cohere Transcribe 2.0 Nano, Core ML conversion | Speech recognition (on release) | [FluidInference/cohere-transcribe-2.0-nano-coreml](https://huggingface.co/FluidInference/cohere-transcribe-2.0-nano-coreml), based on [CohereLabs/cohere-transcribe-2.0-nano](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano) | Apache License 2.0 |
 | Parakeet Ultra, Core ML conversion | Speech recognition (on release) | [FluidInference/parakeet-ultra-coreml](https://huggingface.co/FluidInference/parakeet-ultra-coreml), based on [moondream/parakeet-ultra](https://huggingface.co/moondream/parakeet-ultra) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Spokenly Cleanup 1, converted to 4-bit on your Mac | Optional on-device text cleanup | [spokenly/cleanup-1](https://huggingface.co/spokenly/cleanup-1), a fine-tune of [Qwen/Qwen3-0.6B-Base](https://huggingface.co/Qwen/Qwen3-0.6B-Base) | Apache License 2.0 |
 
@@ -92,6 +93,6 @@ with your own API key. It is not part of DictateLocal and is governed by Anthrop
 
 ## Trademarks
 
-NVIDIA, Nemotron and Parakeet are trademarks of NVIDIA Corporation. Claude and Anthropic are trademarks
-of Anthropic, PBC. Apple, Mac and macOS are trademarks of Apple Inc. DictateLocal is not affiliated with
+NVIDIA, Nemotron and Parakeet are trademarks of NVIDIA Corporation. Cohere is a trademark of Cohere Inc.
+Claude and Anthropic are trademarks of Anthropic, PBC. Apple, Mac and macOS are trademarks of Apple Inc. DictateLocal is not affiliated with
 or endorsed by any of them; the names only describe which models and services it can use.

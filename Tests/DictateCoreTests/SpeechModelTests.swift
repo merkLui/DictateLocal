@@ -12,4 +12,9 @@ struct SpeechModelTests {
             try await transcriber.prepare()
         }
     }
+
+    @Test("Only Nemotron types while the user speaks")
+    func typesLive() {
+        #expect(SpeechModel.allCases.filter(\.typesLive) == [.nemotron])
+    }
 }

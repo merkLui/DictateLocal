@@ -29,7 +29,7 @@ scripts/create-signing-certificate.sh
 
 1. Fork the repository and create a branch from `main`.
 2. Keep the change focused on one topic. Logic that does not need AppKit belongs in `DictateCore`, with a test in `Tests/DictateCoreTests`.
-3. Follow the conventions in [AGENTS.md](AGENTS.md): they apply to humans and agents alike.
+3. Follow the rules in [AGENTS.md](AGENTS.md) and the [coding standards](docs/CODING_STANDARDS.md): they apply to humans and agents alike.
 4. Run `scripts/test.sh` and `scripts/build-app.sh`. For UI changes, add screenshots to the pull request.
 5. Write commit messages in the [Conventional Commits](https://www.conventionalcommits.org/) style, for example `fix: keep the clipboard when pasting fails`.
 6. Open a pull request and fill in the template. CI must pass, and a maintainer reviews every change.

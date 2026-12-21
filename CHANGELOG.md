@@ -4,6 +4,10 @@ All notable changes to DictateLocal are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- Cohere Transcribe Nano as a third speech model. It inserts the text when you stop, like Parakeet Ultra, and made the fewest mistakes in our tests, above all with background noise.
+
 ### Fixed
 
 - In apps that do not report their selected text or store umlauts as two characters, the dictated text no longer stays selected after an improvement, where the next keystroke would have deleted it (since 0.1.2).

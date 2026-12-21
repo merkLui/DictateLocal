@@ -27,7 +27,7 @@ sequenceDiagram
     loop while speaking
         Mic->>Session: audio buffers
         Session->>Model: queued audio
-        Model-->>App: partial transcript (Nemotron only)
+        Model-->>App: partial transcript (streaming models only)
         App->>Text: type the stable words (LiveText)
     end
     Key->>App: shortcut released
@@ -41,9 +41,23 @@ sequenceDiagram
 
 ### Recognition
 
-`SpeechTranscriber` is the only interface the app uses for speech, with two implementations in `SpeechTranscriber.swift`: `NemotronTranscriber` streams in 2.08 s windows and reports partial text, `ParakeetUltraTranscriber` decodes the whole recording once at the end. `SpeechModel` lists the models, knows where they are stored and downloads them without loading them. `AppDelegate+Models` keeps exactly one transcriber in memory and switches by unloading the old one first; an unloaded transcriber never loads again.
+`SpeechTranscriber` is the only interface the app uses for speech. `SpeechModel` lists the models, knows where they are stored and downloads them without loading them. `AppDelegate+Models` keeps exactly one transcriber in memory and switches by unloading the old one first; an unloaded transcriber never loads again.
 
 `DictationSession` connects one recording to the transcriber. It queues audio, so speech captured while the model is still loading is not lost, and it waits for the previous session to finish, so a canceled dictation cannot leak into the next.
+
+#### Two ways to dictate
+
+`SpeechModel.typesLive` tells the two apart, and the user picks the way by picking the model:
+
+| | Streaming | Batch |
+| --- | --- | --- |
+| Models | NVIDIA Nemotron | Cohere Transcribe Nano, Parakeet Ultra |
+| Transcriber | `NemotronTranscriber`, decodes 2.08 s windows and reports partial text | `CohereNanoTranscriber` and `ParakeetUltraTranscriber`, collect the audio and decode it once after the user stops |
+| At the cursor | Text is typed while the user speaks and corrected at the end | Nothing until the end, then the finished text is pasted once |
+
+The two are kept apart on purpose. Decoding a growing recording again and again with a batch model would produce live text too, but it keeps changing words that are already typed, and running a second model for the final text would double the memory.
+
+To add a batch model, write a transcriber like `CohereNanoTranscriber`, add a case to `SpeechModel` and let the compiler point out the rest. Then update the info button, the README table and `THIRD_PARTY_NOTICES.md`, and compare `DictateBench` output on real recordings: clean speech, background noise, and several short clips.
 
 ### Live typing
 

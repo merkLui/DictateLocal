@@ -137,7 +137,7 @@ struct SettingsView: View {
         let height: CGFloat
         switch selectedSection ?? .general {
         case .general:     height = 412
-        case .model:       height = claudeCleanupEnabled ? 596 : 500
+        case .model:       height = claudeCleanupEnabled ? 649 : 553
         case .vocabulary:  height = min(520, 118 + CGFloat(max(replacementRows.count, 1)) * 37)
         case .diagnostics: height = 382
         }
