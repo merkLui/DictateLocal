@@ -4,6 +4,10 @@ All notable changes to DictateLocal are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+
+- Improved text replaces the dictated text in one step instead of deleting it character by character and typing it again.
+
 ## [0.1.1] - 2026-11-07
 
 ### Fixed

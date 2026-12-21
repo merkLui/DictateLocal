@@ -188,8 +188,8 @@ extension AppDelegate {
         isRecording = false
 
         // Text already typed at the cursor is brought to its final form.
-        let pastesLineBreaks = textIntegrator.isTypingLive && finalText.contains("\n")
-        if textIntegrator.isTypingLive, !pastesLineBreaks {
+        let pastesFinalText = textIntegrator.shouldPasteFinalText(finalText)
+        if textIntegrator.isTypingLive, !pastesFinalText {
             textIntegrator.updateLiveText(finalText)
         }
 
@@ -201,8 +201,7 @@ extension AppDelegate {
         lastDictationText = finalText // Ephemeral RAM backup
         textIntegrator.setText(finalText)
 
-        if pastesLineBreaks {
-            // Pasted line breaks never send a chat message, unlike a typed Return.
+        if pastesFinalText {
             textIntegrator.finishLiveTextByPasting(
                 finalText,
                 onSuccess: { [weak self] in self?.hudWindow?.hideHUD() },

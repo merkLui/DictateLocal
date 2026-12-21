@@ -10,6 +10,11 @@ public enum LiveText {
             self.deleteCount = deleteCount
             self.insert = insert
         }
+
+        /// Deleting and retyping this many characters shows as text running backwards and forwards again.
+        public var isVisibleWhenTyped: Bool {
+            deleteCount > 8 && !insert.isEmpty
+        }
     }
 
     /// The part of a partial transcript that is safe to type. The newest words are held back,

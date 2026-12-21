@@ -61,7 +61,7 @@ After release, the final transcript goes through these steps in `AppDelegate+Dic
 2. **`TextCleanup`** removes hesitation sounds and applies the user's replacements. It is deterministic and cannot invent text.
 3. **`ListFormatter`** turns explicit enumerations into lists, unless Claude already did, or the target is a single-line field.
 
-If the text was typed live, `TextIntegrator.whenRewritable` verifies that the field still contains exactly what was typed before replacing it; otherwise the typed text stays. Text with line breaks is pasted, because typed line breaks would send chat messages. Pasting uses a lazy pasteboard item, so the user's clipboard is restored right after.
+If the text was typed live, `TextIntegrator.whenRewritable` verifies that the field still contains exactly what was typed before replacing it; otherwise the typed text stays. Longer rewrites select the old text from the first difference on (`TailSelection`) and paste over it, so the change shows as one step; fields that do not confirm the selection get the old text deleted first. Text with line breaks is always pasted, because typed line breaks would send chat messages. Pasting uses a lazy pasteboard item, so the user's clipboard is restored right after.
 
 ## Settings and storage
 
