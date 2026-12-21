@@ -4,6 +4,8 @@ All notable changes to DictateLocal are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-22
+
 ### Added
 
 - Cohere Transcribe Nano as a third speech model. It inserts the text when you stop, like Parakeet Ultra, and made the fewest mistakes in our tests, above all with background noise.
@@ -37,7 +39,8 @@ First public release.
 - Vocabulary replacements for words the model keeps getting wrong.
 - Settings in the style of System Settings, with info buttons that explain each option, including disk and memory use per model.
 
-[Unreleased]: https://github.com/merkLui/DictateLocal/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/merkLui/DictateLocal/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/merkLui/DictateLocal/compare/v0.1.2...v0.2.0
 [0.1.2]: https://github.com/merkLui/DictateLocal/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/merkLui/DictateLocal/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/merkLui/DictateLocal/releases/tag/v0.1.0
