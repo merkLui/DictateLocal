@@ -292,7 +292,8 @@ final class TextIntegrator {
             return false
         }
         var range = CFRange()
-        guard AXValueGetValue(rangeValue as! AXValue, .cfRange, &range), range.length == 0 else { return false }
+        guard AXValueGetValue(rangeValue as! AXValue, .cfRange, &range), range.length == 0,
+              range.location >= 0 else { return false }
         return (value as NSString).substring(to: min(range.location, (value as NSString).length)).hasSuffix(expected)
     }
 

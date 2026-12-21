@@ -4,6 +4,10 @@ All notable changes to DictateLocal are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+
+- In apps that do not report their selected text or store umlauts as two characters, the dictated text no longer stays selected after an improvement, where the next keystroke would have deleted it (since 0.1.2).
+
 ## [0.1.2] - 2026-12-21
 
 ### Fixed
