@@ -4,6 +4,8 @@ All notable changes to DictateLocal are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-21
+
 ### Fixed
 
 - Improved text replaces the dictated text in one step instead of deleting it character by character and typing it again.
@@ -27,6 +29,7 @@ First public release.
 - Vocabulary replacements for words the model keeps getting wrong.
 - Settings in the style of System Settings, with info buttons that explain each option, including disk and memory use per model.
 
-[Unreleased]: https://github.com/merkLui/DictateLocal/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/merkLui/DictateLocal/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/merkLui/DictateLocal/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/merkLui/DictateLocal/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/merkLui/DictateLocal/releases/tag/v0.1.0
