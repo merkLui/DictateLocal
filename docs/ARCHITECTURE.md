@@ -72,7 +72,7 @@ Chromium-based browsers only expose their text fields through Accessibility afte
 After release, the final transcript goes through these steps in `AppDelegate+Dictation`:
 
 1. **Cleanup** (optional, one of two):
-   - `TidyCleanup`, an MLX model on the Mac. `CleanupGuard` only accepts output that drops filler words and stutters; anything else falls back to the transcript.
+   - `TidyCleanup`, an MLX model on the Mac. `CleanupGuard` accepts output that leaves words out, such as filler words or the first half of a self-correction ("Tuesday, no, Wednesday"). If the output adds, changes or reorders words, or keeps less than 40 % of them, the transcript stays. Digits are fine for a spoken number.
    - `ClaudeCleanup`, a request to Claude Haiku with the user's key and prompt. `ClaudeCleanup.accepts` rejects answers whose length shows they are a reply rather than a cleanup. Claude also formats lists.
 2. **`TextCleanup`** removes hesitation sounds and applies the user's replacements. It is deterministic and cannot invent text.
 3. **`ListFormatter`** turns explicit enumerations into lists, unless Claude already did, or the target is a single-line field.

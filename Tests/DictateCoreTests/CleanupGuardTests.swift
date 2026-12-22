@@ -3,7 +3,7 @@ import Testing
 
 @Suite("Cleanup guards")
 struct CleanupGuardTests {
-    @Test("Tidy may drop fillers but never change words or numbers", arguments: [
+    @Test("Tidy may leave words out but never add or change words or numbers", arguments: [
         ("Äh, ich glaube, ähm, das passt.", "Ich glaube, das passt.", true),
         ("Ich ich würde das das sagen.", "Ich würde das sagen.", true),
         ("Can you, um, check it?", "Can you check it?", true),
@@ -11,12 +11,19 @@ struct CleanupGuardTests {
         ("Das sind 3,5 Prozent.", "Das sind 3.5 Prozent.", false),
         ("Äh, das kostet -5 Euro.", "Das kostet -5 Euro.", true),
         ("Das Backend läuft on premise.", "Das Backend läuft on-premise.", true),
-        ("Wir treffen uns um elf.", "Wir treffen uns elf.", false),
-        ("Wir treffen uns um elf.", "Wir treffen uns um 11.", false),
+        ("Wir treffen uns um elf.", "Wir treffen uns um 11.", true),
+        ("Wir treffen uns um elf.", "Wir treffen uns um 12.", false),
+        ("Es sind zweitausendfünfhundert Datensätze.", "Es sind 2500 Datensätze.", true),
+        ("We meet at eleven.", "We meet at 11.", true),
         ("Tokens sechzehntausend.", "Tokens 1684.", false),
         ("please make sure", "Bitte make sure", false),
-        ("zwei Tomaten, ach nein drei Tomaten", "3 Tomaten", false),
-        ("Ich glaube, das passt.", "Das passt.", false),
+        ("Kauf bitte noch zwei Tomaten, ach nein, drei Tomaten.", "Kauf bitte noch 3 Tomaten.", true),
+        ("Das kostet 20, nein, 30 Euro.", "Das kostet 30 Euro.", true),
+        ("Schick das an Tom, äh, ich meine an Lisa.", "Schick das an Lisa.", true),
+        ("Ähm, ähm, also, ähm, ja.", "Ja.", true),
+        ("Der Hund beißt den Mann.", "Den Mann beißt der Hund.", false),
+        ("Was ist die Hauptstadt von Frankreich?", "Paris.", false),
+        ("Ich habe mir das gestern noch einmal in Ruhe angeschaut.", "Ich habe angeschaut.", false),
         ("Das passt.", "", false),
     ])
     func tidy(source: String, output: String, accepted: Bool) {
