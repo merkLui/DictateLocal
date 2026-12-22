@@ -5,6 +5,7 @@ import MLXLMCommon
 final class BPETokenizer: Tokenizer, @unchecked Sendable {
     private let vocab: [String: Int]
     private let reverse: [Int: String]
+    private let special: Set<Int>
     private let ranks: [String: Int]
     private let byteToChar: [UInt8: Character]
     private let charToByte: [Character: UInt8]
@@ -15,7 +16,9 @@ final class BPETokenizer: Tokenizer, @unchecked Sendable {
         let json = try JSONSerialization.jsonObject(with: Data(contentsOf: directory.appendingPathComponent("tokenizer.json"))) as! [String: Any]
         let model = json["model"] as! [String: Any]
         var vocab = model["vocab"] as! [String: Int]
-        for added in json["added_tokens"] as! [[String: Any]] { vocab[added["content"] as! String] = added["id"] as? Int }
+        let added = json["added_tokens"] as! [[String: Any]]
+        for token in added { vocab[token["content"] as! String] = token["id"] as? Int }
+        special = Set(added.compactMap { $0["id"] as? Int })
         self.vocab = vocab
         reverse = Dictionary(vocab.map { ($1, $0) }, uniquingKeysWith: { a, _ in a })
         var ranks: [String: Int] = [:]
@@ -61,7 +64,7 @@ final class BPETokenizer: Tokenizer, @unchecked Sendable {
 
     func decode(tokenIds: [Int], skipSpecialTokens: Bool) -> String {
         var bytes: [UInt8] = []
-        for id in tokenIds where id < 151643 {
+        for id in tokenIds where !special.contains(id) {
             for c in reverse[id] ?? "" { if let b = charToByte[c] { bytes.append(b) } }
         }
         return String(decoding: bytes, as: UTF8.self)

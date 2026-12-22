@@ -21,7 +21,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     var textIntegrator: TextIntegrator!
     var activeModel = AppDelegate.savedModel
     lazy var transcriber: SpeechTranscriber = activeModel.makeTranscriber()
-    let cleanup = SpokenlyCleanup()
+    let cleanup = TidyCleanup()
     var session: DictationSession?
     var previousSessionDone: Task<Void, Never>?
 

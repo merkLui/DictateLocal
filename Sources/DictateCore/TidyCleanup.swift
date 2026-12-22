@@ -2,23 +2,26 @@ import Foundation
 import MLX
 import MLXLLM
 import MLXLMCommon
-import MLXNN
 
-/// Spokenly Cleanup 1, a Qwen3-0.6B fine-tune for dictated text, running through MLX.
+/// Enconvo Tidy 1, a Qwen3-0.6B fine-tune for dictated text, running through MLX.
 /// It loads when dictation starts and leaves memory after five idle minutes.
-public actor SpokenlyCleanup {
-    private static let revision = "a83ba762e3c4ab6a3a20814ec68050f381d92cf8"
-    private static let baseURL = "https://huggingface.co/spokenly/cleanup-1/resolve/\(revision)/"
-    private static let keptFiles = ["config.json", "tokenizer.json", "LICENSE", "NOTICE"]
-    private static let endTokens: Set<Int> = [151643, 151645]
+public actor TidyCleanup {
+    private static let revision = "bbed44a696a08b00162dc711b88f76541beff86c"
+    private static let baseURL = "https://huggingface.co/enconvo/tidy-1-mlx/resolve/\(revision)/"
+    private static let smallFiles = ["config.json", "tokenizer.json", "LICENSE", "NOTICE"]
+    private static let endTokens: Set<Int> = [65514, 65516]
     private static let idleSeconds: UInt64 = 300
     /// Sentences are cleaned in groups, so one rejected result only costs that group.
     private static let wordsPerChunk = 60
 
-    private static var folder: URL {
+    private static var modelsDirectory: URL {
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        return support.appendingPathComponent("DictateLocal/Models/spokenly-cleanup-1-4bit", isDirectory: true)
+        return support.appendingPathComponent("DictateLocal/Models", isDirectory: true)
     }
+
+    private static var folder: URL { modelsDirectory.appendingPathComponent("tidy-1-mlx", isDirectory: true) }
+    /// The cleanup model up to version 0.2.0.
+    private static var spokenlyFolder: URL { modelsDirectory.appendingPathComponent("spokenly-cleanup-1-4bit", isDirectory: true) }
 
     private var container: ModelContainer?
     private var loading: Task<ModelContainer, Error>?
@@ -32,45 +35,31 @@ public actor SpokenlyCleanup {
         FileManager.default.fileExists(atPath: folder.appendingPathComponent("model.safetensors").path)
     }
 
-    /// The official weights only exist in 16 bit, so they are downloaded once and reduced to 4 bit here.
-    /// Progress covers the download; reducing the weights follows at 1.
+    /// Moves into place in one step, so an interrupted download never counts as installed.
     public func install(onProgress: (@Sendable (Double) -> Void)? = nil) async throws {
         guard !Self.isInstalled else { return }
         let manager = FileManager.default
-        let source = manager.temporaryDirectory.appendingPathComponent("spokenly-cleanup-\(UUID().uuidString)", isDirectory: true)
-        try manager.createDirectory(at: source, withIntermediateDirectories: true)
-        defer { try? manager.removeItem(at: source) }
+        let download = manager.temporaryDirectory.appendingPathComponent("tidy-\(UUID().uuidString)", isDirectory: true)
+        try manager.createDirectory(at: download, withIntermediateDirectories: true)
+        defer { try? manager.removeItem(at: download) }
 
-        for file in Self.keptFiles + ["model.safetensors.index.json"] {
-            try await Self.fetch(file, to: source, onProgress: nil)
+        for file in Self.smallFiles {
+            try await Self.fetch(file, to: download, onProgress: nil)
         }
-        try await Self.fetch("model.safetensors", to: source) { onProgress?($0) }
-
-        let target = manager.temporaryDirectory.appendingPathComponent("spokenly-cleanup-\(UUID().uuidString)", isDirectory: true)
-        try manager.createDirectory(at: target, withIntermediateDirectories: true)
-        defer { try? manager.removeItem(at: target) }
-
-        do {
-            let full = try await loadModelContainer(from: source, using: BPELoader())
-            try await full.perform { (context: ModelContext) in
-                quantize(model: context.model, groupSize: 64, bits: 4)
-                let weights = Dictionary(uniqueKeysWithValues: context.model.parameters().flattened())
-                eval(Array(weights.values))
-                try save(arrays: weights, metadata: ["format": "mlx"], url: target.appendingPathComponent("model.safetensors"))
-            }
-        }
-        Self.freeMemory()
-
-        for file in ["tokenizer.json", "LICENSE", "NOTICE"] {
-            try manager.copyItem(at: source.appendingPathComponent(file), to: target.appendingPathComponent(file))
-        }
-        var config = try JSONSerialization.jsonObject(with: Data(contentsOf: source.appendingPathComponent("config.json"))) as? [String: Any] ?? [:]
-        config["quantization"] = ["group_size": 64, "bits": 4, "mode": "affine"]
-        try JSONSerialization.data(withJSONObject: config).write(to: target.appendingPathComponent("config.json"))
+        try await Self.fetch("model.safetensors", to: download, onProgress: onProgress)
 
         try manager.createDirectory(at: Self.folder.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? manager.removeItem(at: Self.folder)
-        try manager.moveItem(at: target, to: Self.folder)
+        try manager.moveItem(at: download, to: Self.folder)
+    }
+
+    /// Whether the previous model is still there, because Tidy has not replaced it yet.
+    public nonisolated static var hasSpokenly: Bool {
+        FileManager.default.fileExists(atPath: spokenlyFolder.path)
+    }
+
+    public nonisolated static func removeSpokenly() {
+        try? FileManager.default.removeItem(at: spokenlyFolder)
     }
 
     public func uninstall() async throws {
@@ -192,7 +181,7 @@ public actor SpokenlyCleanup {
 
     private static func generate(_ text: String, with model: ModelContainer) async throws -> String {
         try await model.perform { (context: ModelContext) in
-            let prompt = context.tokenizer.encode(text: "text: \(text)\nout:\n", addSpecialTokens: false)
+            let prompt = context.tokenizer.encode(text: "text: \(text)\nout:", addSpecialTokens: false)
             let parameters = GenerateParameters(maxTokens: prompt.count * 2 + 32, temperature: 0)
             let iterator = try TokenIterator(input: LMInput(tokens: MLXArray(prompt)), model: context.model, parameters: parameters)
             var tokens: [Int] = []

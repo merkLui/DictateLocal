@@ -17,11 +17,11 @@ struct CleanupRow: View {
         // A plain row instead of LabeledContent, which pins the title to the top next to the taller trash button.
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                TitleWithInfo(title: "Spokenly Cleanup", info: SettingInfo(
+                TitleWithInfo(title: "Enconvo Tidy", info: SettingInfo(
                     "Removes filler words and adds punctuation, on this Mac.",
                     ("Misheard words", "Not fixed"),
-                    ("Disk", "331 MB"),
-                    ("Memory", "About 450 MB while in use"),
+                    ("Disk", "291 MB"),
+                    ("Memory", "About 400 MB while in use"),
                     ("Unloads", "After 5 idle minutes")))
                 if let status {
                     Text(status)
@@ -50,7 +50,7 @@ struct CleanupRow: View {
                     .help("Delete")
                 }
 
-                Toggle("Spokenly Cleanup", isOn: $isEnabled)
+                Toggle("Enconvo Tidy", isOn: $isEnabled)
                     .labelsHidden()
                     .toggleStyle(.switch)
                     .disabled(percent != nil)
@@ -59,7 +59,7 @@ struct CleanupRow: View {
         .onChange(of: isEnabled) { _, enabled in
             delegate?.cleanupToggled(enabled)
         }
-        .confirmationDialog("Delete Spokenly Cleanup?", isPresented: $isConfirmingDelete) {
+        .confirmationDialog("Delete Enconvo Tidy?", isPresented: $isConfirmingDelete) {
             Button("Delete", role: .destructive) {
                 isEnabled = false
                 delegate?.deleteCleanupModel()
@@ -71,7 +71,7 @@ struct CleanupRow: View {
     }
 
     private var status: String? {
-        if let percent { return InstallProgress.status(percent: percent, finishing: "Optimizing for this Mac…") }
+        if let percent { return InstallProgress.status(percent: percent, finishing: "Preparing…") }
         return failed ? "Download failed" : nil
     }
 }

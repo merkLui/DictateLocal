@@ -18,7 +18,7 @@ It was built for people who mix languages, such as German with English tech term
 - **Types while you speak.** With NVIDIA Nemotron the text appears at the cursor about two seconds behind your voice. Prefer accuracy? Cohere Transcribe Nano and Parakeet Ultra insert everything at once when you stop.
 - **Works in any app.** Text is typed into the focused field, including in Chromium-based browsers; outside a text field it is pasted or offered for copying.
 - **Your shortcut.** A single key such as `fn` or a function key, or a combination with a modifier. Hold to talk, tap to start and stop, or both.
-- **Optional cleanup.** Remove filler words on the Mac with Spokenly Cleanup, or let Claude Haiku fix misheard words and format lists, with your own Anthropic API key.
+- **Optional cleanup.** Remove filler words on the Mac with Enconvo Tidy, or let Claude Haiku fix misheard words and format lists, with your own Anthropic API key.
 - **Vocabulary.** Fix words the model keeps getting wrong, such as "Cloud Code → Claude Code".
 - **Light.** Only the selected model is in memory: about 110 MB with Nemotron.
 
@@ -74,7 +74,7 @@ Choose under **Settings > Model**. Every option has an info button with details.
 | **NVIDIA Nemotron** (default) | On your Mac | Streams: types while you speak | 590 MB | about 110 MB |
 | **Cohere Transcribe Nano** | On your Mac | Inserts the whole text when you stop; the most accurate, also with background noise | 450 MB | about 100 MB |
 | **Parakeet Ultra** | On your Mac | Inserts the whole text when you stop | about 600 MB | about 150 MB |
-| **Spokenly Cleanup** | On your Mac | Removes filler words, adds punctuation | 331 MB | about 450 MB while in use |
+| **Enconvo Tidy** | On your Mac | Removes filler words, adds punctuation | 291 MB | about 400 MB while in use |
 | **Format lists** | On your Mac | Turns dictated enumerations into bullet points, by fixed rules | none | none |
 | **Claude Haiku** | Anthropic's servers | Fixes misheard words and filler words, formats lists | none | none |
 
@@ -83,7 +83,7 @@ Claude Haiku needs an [Anthropic API key](https://console.anthropic.com/) and co
 ## Privacy
 
 - Speech recognition always runs on your Mac. Audio is never stored or uploaded.
-- Spokenly Cleanup and list formatting also run on your Mac.
+- Enconvo Tidy and list formatting also run on your Mac.
 - Only if you turn on Claude Haiku is the recognized text, not the audio, sent to Anthropic with your key. The key is stored in `~/Library/Application Support/DictateLocal/anthropic-api-key`, readable only by your user account.
 - A local log helps with troubleshooting. By default it leaves out what you dictated; this is the **Hide dictated text in log** setting under Diagnostics. The log stays on your Mac unless you export it.
 - DictateLocal has no analytics and no telemetry. Its only network requests are model downloads from Hugging Face and, if enabled, the Anthropic API.
@@ -112,7 +112,7 @@ tccutil reset ListenEvent com.luismerk.DictateLocal
 
 ### Where are the models stored?
 
-Speech models in `~/Library/Application Support/FluidAudio/Models`, the Spokenly model in `~/Library/Application Support/DictateLocal/Models`. You can delete them under **Settings > Model**.
+Speech models in `~/Library/Application Support/FluidAudio/Models`, the Tidy model in `~/Library/Application Support/DictateLocal/Models`. You can delete them under **Settings > Model**.
 
 ### How do I uninstall it?
 
