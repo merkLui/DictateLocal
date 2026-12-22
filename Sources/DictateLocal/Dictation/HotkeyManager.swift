@@ -152,7 +152,7 @@ class HotkeyManager {
             eventsOfInterest: eventMask,
             callback: { (proxy, type, event, refcon) -> Unmanaged<CGEvent>? in
                 guard let refcon = refcon else {
-                    return Unmanaged.passRetained(event)
+                    return Unmanaged.passUnretained(event)
                 }
                 let manager = Unmanaged<HotkeyManager>.fromOpaque(refcon).takeUnretainedValue()
                 return manager.handleEventTap(type: type, event: event)
@@ -178,6 +178,7 @@ class HotkeyManager {
         CGEvent.tapEnable(tap: port, enable: true)
     }
 
+    /// Events pass through unretained: the system releases them itself, and an extra retain would leak every keystroke.
     private func handleEventTap(type: CGEventType, event: CGEvent) -> Unmanaged<CGEvent>? {
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
             perfLog("HOTKEY: Event tap disabled; re-enabling")
@@ -187,7 +188,7 @@ class HotkeyManager {
             // Key releases may have been missed while the tap was off.
             matcher.reset()
             swallowedKeyDowns.removeAll()
-            return Unmanaged.passRetained(event)
+            return Unmanaged.passUnretained(event)
         }
 
         let code = UInt16(event.getIntegerValueField(.keyboardEventKeycode))
@@ -195,7 +196,7 @@ class HotkeyManager {
         switch type {
         case .flagsChanged:
             guard let modifierIsDown = Self.modifierIsDown(code: code, flags: event.flags) else {
-                return Unmanaged.passRetained(event)
+                return Unmanaged.passUnretained(event)
             }
             isDown = modifierIsDown
         case .keyDown:
@@ -203,7 +204,7 @@ class HotkeyManager {
         case .keyUp:
             isDown = false
         default:
-            return Unmanaged.passRetained(event)
+            return Unmanaged.passUnretained(event)
         }
 
         if onRecordingFinished != nil {
@@ -214,7 +215,7 @@ class HotkeyManager {
         }
 
         if type == .keyDown, event.getIntegerValueField(.keyboardEventAutorepeat) != 0 {
-            return swallowedKeyDowns.contains(code) ? nil : Unmanaged.passRetained(event)
+            return swallowedKeyDowns.contains(code) ? nil : Unmanaged.passUnretained(event)
         }
 
         switch matcher.handle(code: code, isDown: isDown) {
@@ -228,7 +229,7 @@ class HotkeyManager {
             break
         }
 
-        return shouldSwallow(code: code, type: type, isDown: isDown) ? nil : Unmanaged.passRetained(event)
+        return shouldSwallow(code: code, type: type, isDown: isDown) ? nil : Unmanaged.passUnretained(event)
     }
 
     private func shouldSwallow(code: UInt16, type: CGEventType, isDown: Bool) -> Bool {
