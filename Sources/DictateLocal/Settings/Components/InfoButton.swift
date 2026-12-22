@@ -23,10 +23,15 @@ extension SpeechModel {
                                ("Disk", "590 MB"),
                                ("Memory", "About 110 MB"))
         case .cohereNano:
-            return SettingInfo("Inserts the whole text once when you stop. The most accurate model, also with background noise.",
+            return SettingInfo("Inserts the whole text once when you stop. Small and very accurate, also with background noise.",
                                ("Wait", "Under 1 s for most dictations"),
                                ("Disk", "450 MB"),
                                ("Memory", "About 100 MB"))
+        case .cohereLarge:
+            return SettingInfo("Inserts the whole text once when you stop. The most accurate model, but also by far the largest.",
+                               ("Wait", "Under 1 s for most dictations"),
+                               ("Disk", "2.1 GB"),
+                               ("Memory", "Up to 2.1 GB, freed when other apps need it"))
         case .parakeetUltra:
             return SettingInfo("Inserts the whole text once when you stop.",
                                ("Wait", "Under 1 s after you stop"),

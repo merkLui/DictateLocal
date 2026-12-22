@@ -15,7 +15,7 @@ It was built for people who mix languages, such as German with English tech term
 
 ## Features
 
-- **Types while you speak.** With NVIDIA Nemotron the text appears at the cursor about two seconds behind your voice. Prefer accuracy? Cohere Transcribe Nano and Parakeet Ultra insert everything at once when you stop.
+- **Types while you speak.** With NVIDIA Nemotron the text appears at the cursor about two seconds behind your voice. Prefer accuracy? Cohere Transcribe and Parakeet Ultra insert everything at once when you stop.
 - **Works in any app.** Text is typed into the focused field, including in Chromium-based browsers; outside a text field it is pasted or offered for copying.
 - **Your shortcut.** A single key such as `fn` or a function key, or a combination with a modifier. Hold to talk, tap to start and stop, or both.
 - **Optional cleanup.** Remove filler words on the Mac with Enconvo Tidy, or let Claude Haiku fix misheard words and format lists, with your own Anthropic API key.
@@ -72,7 +72,8 @@ Choose under **Settings > Model**. Every option has an info button with details.
 | | Runs | What it does | Disk | Memory |
 | --- | --- | --- | --- | --- |
 | **NVIDIA Nemotron** (default) | On your Mac | Streams: types while you speak | 590 MB | about 110 MB |
-| **Cohere Transcribe Nano** | On your Mac | Inserts the whole text when you stop; the most accurate, also with background noise | 450 MB | about 100 MB |
+| **Cohere Transcribe Nano** | On your Mac | Inserts the whole text when you stop; small and very accurate, also with background noise | 450 MB | about 100 MB |
+| **Cohere Transcribe Large** | On your Mac | Inserts the whole text when you stop; the most accurate | 2.1 GB | up to 2.1 GB, freed when other apps need it |
 | **Parakeet Ultra** | On your Mac | Inserts the whole text when you stop | about 600 MB | about 150 MB |
 | **Enconvo Tidy** | On your Mac | Removes filler words, adds punctuation | 291 MB | about 400 MB while in use |
 | **Format lists** | On your Mac | Turns dictated enumerations into bullet points, by fixed rules | none | none |
@@ -120,7 +121,7 @@ Speech models in `~/Library/Application Support/FluidAudio/Models`, the Tidy mod
 brew uninstall --zap --cask dictatelocal
 ```
 
-Without Homebrew, delete the app, `~/Library/Application Support/DictateLocal`, the model folders `nemotron-labs-unified-asr`, `cohere-transcribe-2.0-nano` and `parakeet-ultra` in `~/Library/Application Support/FluidAudio/Models`, and `~/Library/Preferences/com.luismerk.DictateLocal.plist`.
+Without Homebrew, delete the app, `~/Library/Application Support/DictateLocal`, the model folders `nemotron-labs-unified-asr`, `cohere-transcribe-2.0-nano`, `cohere-transcribe-2.0-metal` and `parakeet-ultra` in `~/Library/Application Support/FluidAudio/Models`, and `~/Library/Preferences/com.luismerk.DictateLocal.plist`.
 
 ## Contributing
 

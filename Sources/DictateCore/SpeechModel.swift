@@ -5,6 +5,7 @@ import Foundation
 public enum SpeechModel: String, CaseIterable, Identifiable {
     case nemotron
     case cohereNano
+    case cohereLarge
     case parakeetUltra
 
     public var id: String { rawValue }
@@ -13,6 +14,7 @@ public enum SpeechModel: String, CaseIterable, Identifiable {
         switch self {
         case .nemotron:      return "NVIDIA Nemotron"
         case .cohereNano:    return "Cohere Transcribe Nano"
+        case .cohereLarge:   return "Cohere Transcribe Large"
         case .parakeetUltra: return "Parakeet Ultra"
         }
     }
@@ -24,6 +26,7 @@ public enum SpeechModel: String, CaseIterable, Identifiable {
         switch self {
         case .nemotron:      return NemotronTranscriber()
         case .cohereNano:    return CohereNanoTranscriber()
+        case .cohereLarge:   return CohereLargeTranscriber()
         case .parakeetUltra: return ParakeetUltraTranscriber()
         }
     }
@@ -37,6 +40,7 @@ public enum SpeechModel: String, CaseIterable, Identifiable {
         switch self {
         case .nemotron:      return Self.modelsDirectory.appendingPathComponent("nemotron-labs-unified-asr", isDirectory: true)
         case .cohereNano:    return Self.modelsDirectory.appendingPathComponent("cohere-transcribe-2.0-nano", isDirectory: true)
+        case .cohereLarge:   return Self.modelsDirectory.appendingPathComponent("cohere-transcribe-2.0-metal", isDirectory: true)
         case .parakeetUltra: return Self.modelsDirectory.appendingPathComponent("parakeet-ultra", isDirectory: true)
         }
     }
@@ -54,6 +58,10 @@ public enum SpeechModel: String, CaseIterable, Identifiable {
             repo = CohereNanoTranscriber.repo
             files = []
             variant = CohereNanoTranscriber.variant
+        case .cohereLarge:
+            let folder = directory?.appendingPathComponent(self.folder.lastPathComponent, isDirectory: true) ?? self.folder
+            try await CohereLargeTranscriber.files.download(to: folder, onProgress: onProgress)
+            return
         case .parakeetUltra:
             repo = .parakeetUltra
             files = []
@@ -70,6 +78,7 @@ public enum SpeechModel: String, CaseIterable, Identifiable {
         switch self {
         case .nemotron:      encoder = "coreml/nemotron_unified_encoder_streaming_70_13_13_int8.mlmodelc"
         case .cohereNano:    encoder = "q8/cohere_encoder_v3.mlmodelc"
+        case .cohereLarge:   encoder = "weights.bin"
         case .parakeetUltra: encoder = "Encoder.mlmodelc"
         }
         return FileManager.default.fileExists(atPath: folder.appendingPathComponent(encoder).path)

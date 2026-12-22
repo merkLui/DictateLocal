@@ -4,6 +4,10 @@ All notable changes to DictateLocal are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- Cohere Transcribe Large as an optional speech model. It is the most accurate one in our tests and about as fast as Nano, but it is a 2.1 GB download and uses up to 2.1 GB of memory.
+
 ### Changed
 
 - Improving text on the Mac now uses Enconvo Tidy 1 instead of Spokenly Cleanup. In our German and English test sentences it made fewer mistakes, and it is a smaller download. If the improvement was on, the new model downloads after the update, and the old one is deleted.
