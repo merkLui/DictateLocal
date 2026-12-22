@@ -4,9 +4,11 @@ All notable changes to DictateLocal are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-22
+
 ### Added
 
-- Cohere Transcribe Large as an optional speech model. It is the most accurate one in our tests and about as fast as Nano, but it is a 2.1 GB download and uses up to 2.1 GB of memory.
+- Cohere Transcribe Large as an optional speech model. It is the most accurate one in our tests and about as fast as Nano in short dictations, but it is a 2.1 GB download and uses up to 2.1 GB of memory.
 
 ### Changed
 
@@ -55,7 +57,8 @@ First public release.
 - Vocabulary replacements for words the model keeps getting wrong.
 - Settings in the style of System Settings, with info buttons that explain each option, including disk and memory use per model.
 
-[Unreleased]: https://github.com/merkLui/DictateLocal/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/merkLui/DictateLocal/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/merkLui/DictateLocal/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/merkLui/DictateLocal/compare/v0.1.2...v0.2.0
 [0.1.2]: https://github.com/merkLui/DictateLocal/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/merkLui/DictateLocal/compare/v0.1.0...v0.1.1
