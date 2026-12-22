@@ -12,6 +12,13 @@ All notable changes to DictateLocal are documented here. The format follows [Kee
 
 - Improving text on the Mac now uses Enconvo Tidy 1 instead of Spokenly Cleanup. In our German and English test sentences it made fewer mistakes, and it is a smaller download. If the improvement was on, the new model downloads after the update, and the old one is deleted.
 - Improving text on the Mac now also handles self-corrections: "on Tuesday, no, on Wednesday" becomes "on Wednesday". Before, a check kept such sentences as spoken. The check still rejects results that add or change words.
+- Cohere Transcribe Nano finishes long dictations much sooner, because it already works on them while you speak. After five minutes of speech the text is there in about 0.6 instead of 5 seconds. The text stays the same.
+- Inserting the finished text is about 0.1 seconds faster when the target app is already in front.
+- The first text improvement after starting the app no longer takes longer than the following ones.
+
+### Fixed
+
+- The app no longer keeps a little memory for every key pressed on the Mac.
 
 ## [0.2.0] - 2026-12-22
 
