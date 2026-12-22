@@ -61,8 +61,9 @@ public actor CohereNanoTranscriber: SpeechTranscriber {
     public func finish() async throws -> String {
         guard samples.count >= Self.sampleRate / 4 else { return "" }
         guard let models else { throw CancellationError() }
-        return try await pipeline.transcribeLong(audio: samples, models: models, language: .german,
-                                                 transcriptMode: .verbatim, skipSilentWindows: true).text
+        // Beyond 35 seconds the audio is split into windows. Two at a time keep the Neural Engine busy; a third gains nothing.
+        return try await pipeline.transcribeLong(audio: samples, models: models, language: .german, transcriptMode: .verbatim,
+                                                 skipSilentWindows: true, maxConcurrency: 2).text
     }
 
     public func reset() async throws {
