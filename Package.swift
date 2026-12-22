@@ -8,7 +8,7 @@ let package = Package(
         // Pinned on purpose: the ports of the speech models are new and their APIs are still moving.
         .package(url: "https://github.com/FluidInference/FluidAudio.git", revision: "7e73ea3099706a21cf06e478c4440d1e9cdd0830"),
         // Its FoundationModels integration needs macOS 27, so that trait stays off.
-        .package(url: "https://github.com/ml-explore/mlx-swift-lm.git", exact: "3.32.3", traits: []),
+        .package(url: "https://github.com/ml-explore/mlx-swift-lm.git", exact: "3.33.0", traits: []),
         // Runs the large Cohere model on the GPU. A copy, for the reason its README gives.
         .package(path: "Vendor/cohere-metal")
     ],
