@@ -3,7 +3,7 @@ import Testing
 
 @Suite("Cleanup guards")
 struct CleanupGuardTests {
-    @Test("Spokenly may drop fillers but never change words or numbers", arguments: [
+    @Test("Tidy may drop fillers but never change words or numbers", arguments: [
         ("Äh, ich glaube, ähm, das passt.", "Ich glaube, das passt.", true),
         ("Ich ich würde das das sagen.", "Ich würde das sagen.", true),
         ("Can you, um, check it?", "Can you check it?", true),
@@ -19,7 +19,7 @@ struct CleanupGuardTests {
         ("Ich glaube, das passt.", "Das passt.", false),
         ("Das passt.", "", false),
     ])
-    func spokenly(source: String, output: String, accepted: Bool) {
+    func tidy(source: String, output: String, accepted: Bool) {
         #expect(CleanupGuard.accepts(source: source, output: output) == accepted)
     }
 

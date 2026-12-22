@@ -34,7 +34,7 @@ sequenceDiagram
     App->>Mic: stop after 0.4 s, so the last syllable is kept
     App->>Session: finish
     Session-->>App: final transcript
-    App->>App: optional cleanup (Spokenly or Claude), guarded
+    App->>App: optional cleanup (Tidy or Claude), guarded
     App->>App: replacements and list formatting
     App->>Text: rewrite the typed text, or paste the result
 ```
@@ -70,7 +70,7 @@ Chromium-based browsers only expose their text fields through Accessibility afte
 After release, the final transcript goes through these steps in `AppDelegate+Dictation`:
 
 1. **Cleanup** (optional, one of two):
-   - `SpokenlyCleanup`, an MLX model on the Mac. `CleanupGuard` only accepts output that drops filler words and stutters; anything else falls back to the transcript.
+   - `TidyCleanup`, an MLX model on the Mac. `CleanupGuard` only accepts output that drops filler words and stutters; anything else falls back to the transcript.
    - `ClaudeCleanup`, a request to Claude Haiku with the user's key and prompt. `ClaudeCleanup.accepts` rejects answers whose length shows they are a reply rather than a cleanup. Claude also formats lists.
 2. **`TextCleanup`** removes hesitation sounds and applies the user's replacements. It is deterministic and cannot invent text.
 3. **`ListFormatter`** turns explicit enumerations into lists, unless Claude already did, or the target is a single-line field.
@@ -84,7 +84,7 @@ If the text was typed live, `TextIntegrator.whenRewritable` verifies that the fi
 | Settings | `UserDefaults` of `com.luismerk.DictateLocal`. Keys are defined next to their use, for example in `Settings/SettingsView.swift` and `HotkeyManager.swift`. |
 | Anthropic API key | `~/Library/Application Support/DictateLocal/anthropic-api-key`, mode 600. Not in the Keychain, because an app without a stable Apple signing identity would trigger a Keychain prompt after every update. |
 | Speech models | `~/Library/Application Support/FluidAudio/Models` |
-| Spokenly model | `~/Library/Application Support/DictateLocal/Models` |
+| Tidy model | `~/Library/Application Support/DictateLocal/Models` |
 | Log | `~/Library/Application Support/DictateLocal/performance.log`, exported or cleared under Diagnostics |
 
 The settings window is a SwiftUI `NavigationSplitView`. Each page is an extension of `SettingsView` in its own file. The Model page stacks separate `Form`s, because a grouped form cannot indent its section boxes, and the Improve Text groups are indented under their header.

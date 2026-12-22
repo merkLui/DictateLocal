@@ -15,7 +15,7 @@ final class ModelStatus: ObservableObject {
     @Published var selected = AppDelegate.savedModel
     @Published var installed = Set(SpeechModel.allCases.filter(\.isInstalled))
     @Published var downloadPercent: [SpeechModel: Int] = [:]
-    @Published var cleanupInstalled = SpokenlyCleanup.isInstalled
+    @Published var cleanupInstalled = TidyCleanup.isInstalled
     @Published var cleanupPercent: Int?
     @Published var cleanupFailed = false
 

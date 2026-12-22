@@ -6,7 +6,7 @@ let usage = """
 Usage: DictateBench <file> [--fast]      stream an audio file through the real dictation session
        DictateBench <file> --repeat      run several sessions on one transcriber
        DictateBench --download <folder>  download a model without loading it
-       DictateBench --cleanup <jsonl>    install Spokenly and clean each line's "src" field
+       DictateBench --cleanup <jsonl>    install Tidy and clean each line's "src" field
        DictateBench --lists              format each line from stdin as a list
        DictateBench --claude [low]       clean each line from stdin with Claude; key in ANTHROPIC_API_KEY
        Add --nano or --ultra to use Cohere Transcribe Nano or Parakeet Ultra instead of Nemotron. Unit tests run with scripts/test.sh.
@@ -91,9 +91,9 @@ func footprintMB() -> Int {
 }
 
 /// Runs the real cleanup over test data, in JSON lines with a "src" field.
-func runSpokenly(path: String) async throws {
+func runTidy(path: String) async throws {
     struct Row: Codable { var id: String; var src: String; var out: String }
-    let cleanup = SpokenlyCleanup()
+    let cleanup = TidyCleanup()
     let installStart = Date()
     try await cleanup.install { print(String(format: "install %.0f %%", $0 * 100)) }
     print(String(format: "install=%.1fs", Date().timeIntervalSince(installStart)))
@@ -128,7 +128,7 @@ if let index = CommandLine.arguments.firstIndex(of: "--claude") {
     // One sentence per line on stdin, one formatted result per line on stdout.
     while let line = readLine() { print(ListFormatter.format(line).replacingOccurrences(of: "\n", with: "⏎")) }
 } else if let index = CommandLine.arguments.firstIndex(of: "--cleanup") {
-    try await runSpokenly(path: CommandLine.arguments[index + 1])
+    try await runTidy(path: CommandLine.arguments[index + 1])
 } else if let index = CommandLine.arguments.firstIndex(of: "--download") {
     try await speechModel.download(to: URL(fileURLWithPath: CommandLine.arguments[index + 1]))
     print("Download finished")

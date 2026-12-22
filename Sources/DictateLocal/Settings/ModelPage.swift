@@ -132,7 +132,7 @@ extension SettingsView {
         .sheet(isPresented: $isEditingPrompt) {
             PromptEditor(prompt: $claudePrompt)
         }
-        // Spokenly and Claude both clean the whole text, so only one of them runs.
+        // Tidy and Claude both clean the whole text, so only one of them runs.
         .onChange(of: claudeCleanupEnabled) { _, enabled in
             if enabled { cleanupEnabled = false }
             checkClaudeConnection()

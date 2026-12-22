@@ -1,10 +1,10 @@
 import AppKit
 import DictateCore
 
-/// Settings and lifecycle of the text cleanup: Spokenly on the Mac or Claude online.
+/// Settings and lifecycle of the text cleanup: Tidy on the Mac or Claude online.
 extension AppDelegate {
     var usesCleanup: Bool {
-        UserDefaults.standard.bool(forKey: cleanupEnabledKey) && SpokenlyCleanup.isInstalled
+        UserDefaults.standard.bool(forKey: cleanupEnabledKey) && TidyCleanup.isInstalled
     }
 
     /// Claude formats lists itself; the rules only step in when it gave no answer.
@@ -37,13 +37,15 @@ extension AppDelegate {
         }
     }
 
-    /// Turning cleanup on for the first time also installs the model.
+    /// Turning cleanup on for the first time also installs the model. After an update from Spokenly
+    /// this happens at launch.
     func cleanupToggled(_ enabled: Bool) {
         guard enabled else {
+            TidyCleanup.removeSpokenly()
             Task { await cleanup.unload() }
             return
         }
-        guard !SpokenlyCleanup.isInstalled, ModelStatus.shared.cleanupPercent == nil else { return }
+        guard !TidyCleanup.isInstalled, ModelStatus.shared.cleanupPercent == nil else { return }
         ModelStatus.shared.cleanupPercent = 0
         ModelStatus.shared.cleanupFailed = false
         Task {
@@ -51,16 +53,18 @@ extension AppDelegate {
                 try await cleanup.install { fraction in
                     DispatchQueue.main.async { ModelStatus.shared.cleanupPercent = Int(fraction * 100) }
                 }
+                TidyCleanup.removeSpokenly()
             } catch {
                 perfLog("CLEANUP: Install failed: \(error.localizedDescription)")
                 await MainActor.run {
-                    UserDefaults.standard.set(false, forKey: cleanupEnabledKey)
+                    // An update that starts without a network tries again at the next launch.
+                    if !TidyCleanup.hasSpokenly { UserDefaults.standard.set(false, forKey: cleanupEnabledKey) }
                     ModelStatus.shared.cleanupFailed = true
                 }
             }
             await MainActor.run {
                 ModelStatus.shared.cleanupPercent = nil
-                ModelStatus.shared.cleanupInstalled = SpokenlyCleanup.isInstalled
+                ModelStatus.shared.cleanupInstalled = TidyCleanup.isInstalled
             }
         }
     }
@@ -74,7 +78,7 @@ extension AppDelegate {
             } catch {
                 perfLog("CLEANUP: Delete failed: \(error.localizedDescription)")
             }
-            await MainActor.run { ModelStatus.shared.cleanupInstalled = SpokenlyCleanup.isInstalled }
+            await MainActor.run { ModelStatus.shared.cleanupInstalled = TidyCleanup.isInstalled }
         }
     }
 
