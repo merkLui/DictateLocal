@@ -451,6 +451,18 @@ final class TextIntegrator {
         return .pasteAttempted
     }
 
+    /// Being in front is not enough: a floating panel of another app can hold the keyboard meanwhile.
+    /// Without a clear answer this is false, and the target is activated.
+    private var targetHasKeyboardFocus: Bool {
+        guard initialAppPID > 0,
+              NSWorkspace.shared.frontmostApplication?.processIdentifier == initialAppPID else { return false }
+        let systemWide = AXUIElementCreateSystemWide()
+        AXUIElementSetMessagingTimeout(systemWide, 0.2)
+        guard let focused = copyAXElement(from: systemWide, attribute: kAXFocusedUIElementAttribute as CFString) else { return false }
+        var pid: pid_t = 0
+        return AXUIElementGetPid(focused, &pid) == .success && pid == initialAppPID
+    }
+
     @discardableResult
     private func activateInitialTargetApp() -> Bool {
         guard initialAppPID > 0 else { return false }
@@ -514,7 +526,7 @@ final class TextIntegrator {
         pasteboard.writeObjects([item])
         let ownChangeCount = pasteboard.changeCount
         latestPasteChangeCount = ownChangeCount
-        if activatesTarget { activateInitialTargetApp() }
+        if activatesTarget, !targetHasKeyboardFocus { activateInitialTargetApp() }
 
         // An app that was just activated needs a moment before it takes the keystroke.
         DispatchQueue.main.asyncAfter(deadline: .now() + (activatesTarget ? 0.12 : 0.01)) {
