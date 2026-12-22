@@ -4,6 +4,10 @@ All notable changes to DictateLocal are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- Cohere Transcribe Large finishes long dictations much sooner, because it already works on them while you speak. The text stays the same.
+
 ## [0.3.0] - 2026-12-22
 
 ### Added

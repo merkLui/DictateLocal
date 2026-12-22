@@ -3,7 +3,8 @@ import CohereMetal
 import FluidAudio
 import Foundation
 
-/// The large Cohere Transcribe 2.0 works like Nano: it collects the audio and decodes it once on release.
+/// The large Cohere Transcribe 2.0 works like Nano: the text comes out once, on release. The engine cuts long audio into
+/// chunks of up to 35 seconds anyway, so each one is decoded as soon as its end is certain, while the user still speaks.
 /// It runs on the GPU through cohere-metal, because its Core ML version is about seven times slower.
 public actor CohereLargeTranscriber: SpeechTranscriber {
     /// An 8-bit export for cohere-metal; Cohere only publishes the original weights.
@@ -14,7 +15,10 @@ public actor CohereLargeTranscriber: SpeechTranscriber {
     private let converter = AudioConverter()
     private var engine: Engine?
     private var loadTask: Task<Engine, Error>?
+    /// The audio after the chunks in `decoded`.
     private var samples: [Float] = []
+    private var decoded: [String] = []
+    private var decodesEarly = true
     private var isUnloaded = false
 
     public init() {}
@@ -45,6 +49,19 @@ public actor CohereLargeTranscriber: SpeechTranscriber {
 
     public func append(_ buffer: AVAudioPCMBuffer) async throws {
         samples.append(contentsOf: try converter.resampleBuffer(buffer))
+        decodeFirstChunk()
+    }
+
+    /// The cuts are the ones `finish` would make in the whole recording, so the text is the same as without this.
+    /// After an error the audio stays in `samples`, and `finish` decodes it.
+    private func decodeFirstChunk() {
+        guard decodesEarly, let engine, let length = engine.firstChunk(of: samples) else { return }
+        do {
+            decoded.append(try transcribe(Array(samples.prefix(length)), with: engine))
+            samples.removeFirst(length)
+        } catch {
+            decodesEarly = false
+        }
     }
 
     public func partialTranscript() async -> String {
@@ -52,13 +69,20 @@ public actor CohereLargeTranscriber: SpeechTranscriber {
     }
 
     public func finish() async throws -> String {
-        guard samples.count >= Self.sampleRate / 4 else { return "" }
+        guard !decoded.isEmpty || samples.count >= Self.sampleRate / 4 else { return "" }
         guard let engine else { throw CancellationError() }
-        return try engine.transcribe(samples, mode: .verbatim, language: "de").text
+        let texts = decoded + [try transcribe(samples, with: engine)]
+        return texts.filter { !$0.isEmpty }.joined(separator: " ")
+    }
+
+    private func transcribe(_ audio: [Float], with engine: Engine) throws -> String {
+        try engine.transcribe(audio, mode: .verbatim, language: "de").text
     }
 
     public func reset() async throws {
         samples.removeAll()
+        decoded.removeAll()
+        decodesEarly = true
     }
 
     public func unload() async {
