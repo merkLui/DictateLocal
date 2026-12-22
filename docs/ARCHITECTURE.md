@@ -52,10 +52,12 @@ sequenceDiagram
 | | Streaming | Batch |
 | --- | --- | --- |
 | Models | NVIDIA Nemotron | Cohere Transcribe Nano and Large, Parakeet Ultra |
-| Transcriber | `NemotronTranscriber`, decodes 2.08 s windows and reports partial text | `CohereNanoTranscriber`, `CohereLargeTranscriber` and `ParakeetUltraTranscriber`, collect the audio and decode it once after the user stops |
+| Transcriber | `NemotronTranscriber`, decodes 2.08 s windows and reports partial text | `CohereNanoTranscriber`, `CohereLargeTranscriber` and `ParakeetUltraTranscriber`, collect the audio and return the text once after the user stops |
 | At the cursor | Text is typed while the user speaks and corrected at the end | Nothing until the end, then the finished text is pasted once |
 
 The two are kept apart on purpose. Decoding a growing recording again and again with a batch model would produce live text too, but it keeps changing words that are already typed, and running a second model for the final text would double the memory.
+
+Decoding early is fine as long as nothing shows and nothing changes. Nano decodes a long recording in windows of 35 seconds anyway, so `CohereNanoTranscriber` decodes each window as soon as it is full, and only the rest is left when the user stops. Every window is decoded once, from the same audio as at the end, so the text is identical.
 
 Cohere Transcribe Large is the only speech model that does not run through FluidAudio. It uses the engine in `Vendor/cohere-metal`, which maps the weights from disk instead of copying them, so macOS can take that memory back while the model is idle.
 
