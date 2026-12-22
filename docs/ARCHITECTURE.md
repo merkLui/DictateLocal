@@ -57,7 +57,7 @@ sequenceDiagram
 
 The two are kept apart on purpose. Decoding a growing recording again and again with a batch model would produce live text too, but it keeps changing words that are already typed, and running a second model for the final text would double the memory.
 
-Decoding early is fine as long as nothing shows and nothing changes. Nano decodes a long recording in windows of 35 seconds anyway, so `CohereNanoTranscriber` decodes each window as soon as it is full, and only the rest is left when the user stops. Every window is decoded once, from the same audio as at the end, so the text is identical.
+Decoding early is fine as long as nothing shows and nothing changes. Nano decodes a long recording in windows of 35 seconds anyway, so `CohereNanoTranscriber` decodes each window as soon as it is full, and only the rest is left when the user stops. Every window is decoded once, from the same audio as at the end, so the text is identical. `CohereLargeTranscriber` does the same with the chunks of its engine, which end at the quietest point between second 30 and 35.
 
 Cohere Transcribe Large is the only speech model that does not run through FluidAudio. It uses the engine in `Vendor/cohere-metal`, which maps the weights from disk instead of copying them, so macOS can take that memory back while the model is idle.
 
