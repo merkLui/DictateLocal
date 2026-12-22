@@ -6,9 +6,8 @@ import MLXLMCommon
 /// Enconvo Tidy 1, a Qwen3-0.6B fine-tune for dictated text, running through MLX.
 /// It loads when dictation starts and leaves memory after five idle minutes.
 public actor TidyCleanup {
-    private static let revision = "bbed44a696a08b00162dc711b88f76541beff86c"
-    private static let baseURL = "https://huggingface.co/enconvo/tidy-1-mlx/resolve/\(revision)/"
-    private static let smallFiles = ["config.json", "tokenizer.json", "LICENSE", "NOTICE"]
+    private static let files = HuggingFaceFiles(repo: "enconvo/tidy-1-mlx", revision: "bbed44a696a08b00162dc711b88f76541beff86c",
+                                                small: ["config.json", "tokenizer.json", "LICENSE", "NOTICE"], weights: "model.safetensors")
     private static let endTokens: Set<Int> = [65514, 65516]
     private static let idleSeconds: UInt64 = 300
     /// Sentences are cleaned in groups, so one rejected result only costs that group.
@@ -35,22 +34,9 @@ public actor TidyCleanup {
         FileManager.default.fileExists(atPath: folder.appendingPathComponent("model.safetensors").path)
     }
 
-    /// Moves into place in one step, so an interrupted download never counts as installed.
     public func install(onProgress: (@Sendable (Double) -> Void)? = nil) async throws {
         guard !Self.isInstalled else { return }
-        let manager = FileManager.default
-        let download = manager.temporaryDirectory.appendingPathComponent("tidy-\(UUID().uuidString)", isDirectory: true)
-        try manager.createDirectory(at: download, withIntermediateDirectories: true)
-        defer { try? manager.removeItem(at: download) }
-
-        for file in Self.smallFiles {
-            try await Self.fetch(file, to: download, onProgress: nil)
-        }
-        try await Self.fetch("model.safetensors", to: download, onProgress: onProgress)
-
-        try manager.createDirectory(at: Self.folder.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? manager.removeItem(at: Self.folder)
-        try manager.moveItem(at: download, to: Self.folder)
+        try await Self.files.download(to: Self.folder, onProgress: onProgress)
     }
 
     /// Whether the previous model is still there, because Tidy has not replaced it yet.
@@ -194,14 +180,6 @@ public actor TidyCleanup {
                 .trimmingCharacters(in: .whitespacesAndNewlines)
         }
     }
-
-    private static func fetch(_ file: String, to folder: URL, onProgress: (@Sendable (Double) -> Void)?) async throws {
-        guard let url = URL(string: baseURL + file) else { throw URLError(.badURL) }
-        let delegate = DownloadProgress(onProgress: onProgress)
-        let (location, response) = try await URLSession.shared.download(from: url, delegate: delegate)
-        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
-        try FileManager.default.moveItem(at: location, to: folder.appendingPathComponent(file))
-    }
 }
 
 /// Whichever finishes first answers: the cleaned text or the time limit.
@@ -216,19 +194,4 @@ private final class OnceAnswer: @unchecked Sendable {
         lock.unlock()
         waiting?.resume(returning: text)
     }
-}
-
-private final class DownloadProgress: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
-    private let onProgress: (@Sendable (Double) -> Void)?
-
-    init(onProgress: (@Sendable (Double) -> Void)?) {
-        self.onProgress = onProgress
-    }
-
-    func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didWriteData bytesWritten: Int64, totalBytesWritten: Int64, totalBytesExpectedToWrite: Int64) {
-        guard totalBytesExpectedToWrite > 0 else { return }
-        onProgress?(Double(totalBytesWritten) / Double(totalBytesExpectedToWrite))
-    }
-
-    func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {}
 }

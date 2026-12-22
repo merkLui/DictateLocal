@@ -4,7 +4,7 @@ Guidance for coding agents (Claude Code, Codex, Cursor, Gemini and others) worki
 
 ## What this is
 
-A macOS menu bar dictation app in Swift for Apple Silicon and macOS 26+. Speech recognition runs locally through FluidAudio (Core ML); optional text cleanup runs locally through MLX or online through the Anthropic API.
+A macOS menu bar dictation app in Swift for Apple Silicon and macOS 26+. Speech recognition runs locally through FluidAudio (Core ML), or on the GPU for Cohere Transcribe Large; optional text cleanup runs locally through MLX or online through the Anthropic API.
 
 | Document | Read it before |
 | --- | --- |
@@ -34,6 +34,7 @@ Sources/DictateLocal/     The app.
   Settings/               One file per settings page; shared rows in Settings/Components
 Sources/DictateBench/     Maintainer tool for audio, model and cleanup benchmarks
 Tests/DictateCoreTests/   Swift Testing suites
+Vendor/cohere-metal/      The GPU engine of Cohere Transcribe Large, a copy; its README says how to update it
 scripts/                  Build, test and signing scripts
 Resources/                App icon and entitlements
 ```
@@ -42,7 +43,7 @@ Resources/                App icon and entitlements
 
 - **Keep logic testable.** Put anything that does not need AppKit into `DictateCore` and cover it with a Swift Testing case. The app target has no tests, so changes there must be verified by building and, for UI, by a screenshot.
 - **Never invent text.** Every cleanup step must keep the speaker's words. Model output is only used if `CleanupGuard` (Tidy) or `ClaudeCleanup.accepts` (Claude) accepts it; otherwise the original transcript is used. Do not weaken these guards without new test cases.
-- **Two ways to dictate.** Every speech model is either *streaming* (Nemotron: types while the user speaks) or *batch* (Cohere Transcribe Nano, Parakeet Ultra: one decode after the user stops). Do not mix them: a batch model never types live, and one dictation never uses two speech models. See "Two ways to dictate" in docs/ARCHITECTURE.md.
+- **Two ways to dictate.** Every speech model is either *streaming* (Nemotron: types while the user speaks) or *batch* (Cohere Transcribe Nano and Large, Parakeet Ultra: one decode after the user stops). Do not mix them: a batch model never types live, and one dictation never uses two speech models. See "Two ways to dictate" in docs/ARCHITECTURE.md.
 - **One model in memory.** Only the selected speech model may be loaded. Unloading is final for a transcriber instance (see `SpeechModelTests`).
 - **Privacy.** Audio never leaves the Mac. Do not log dictated text when the "Hide dictated text in log" setting is on (`AppLogger.usesPrivacyLogging`). Do not add analytics or new network calls without discussing it in an issue first.
 - **Secrets.** Never commit API keys, certificates (`*.p12`, `*.p8`) or exported logs. The Anthropic key lives only in the user's Application Support folder.

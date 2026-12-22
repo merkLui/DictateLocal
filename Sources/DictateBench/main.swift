@@ -9,10 +9,11 @@ Usage: DictateBench <file> [--fast]      stream an audio file through the real d
        DictateBench --cleanup <jsonl>    install Tidy and clean each line's "src" field
        DictateBench --lists              format each line from stdin as a list
        DictateBench --claude [low]       clean each line from stdin with Claude; key in ANTHROPIC_API_KEY
-       Add --nano or --ultra to use Cohere Transcribe Nano or Parakeet Ultra instead of Nemotron. Unit tests run with scripts/test.sh.
+       Add --nano, --large or --ultra to use Cohere Transcribe Nano, its large version or Parakeet Ultra instead of Nemotron. Unit tests run with scripts/test.sh.
 """
 
 let speechModel: SpeechModel = CommandLine.arguments.contains("--ultra") ? .parakeetUltra
+    : CommandLine.arguments.contains("--large") ? .cohereLarge
     : CommandLine.arguments.contains("--nano") ? .cohereNano : .nemotron
 
 func stream(path: String, fast: Bool) async throws {
@@ -46,7 +47,7 @@ func stream(path: String, fast: Bool) async throws {
 
     let finishStart = Date()
     let text = try await session.finish()
-    print(String(format: "audio=%.1fs firstPartial=%.2fs partials=%d finish=%.3fs", sent, firstPartial ?? -1, partials, Date().timeIntervalSince(finishStart)))
+    print(String(format: "audio=%.1fs firstPartial=%.2fs partials=%d finish=%.3fs footprint=%dMB", sent, firstPartial ?? -1, partials, Date().timeIntervalSince(finishStart), footprintMB()))
     print("TEXT " + text)
 }
 
