@@ -128,7 +128,10 @@ public actor TidyCleanup {
         if let container { return container }
         let task = loading ?? Task {
             Memory.cacheLimit = 64 * 1024 * 1024
-            return try await loadModelContainer(from: Self.folder, using: BPELoader())
+            let loaded = try await loadModelContainer(from: Self.folder, using: BPELoader())
+            // The first generation after an app start also prepares the GPU, so it happens while the user still speaks.
+            _ = try? await Self.generate("Hallo.", with: loaded)
+            return loaded
         }
         loading = task
         defer { loading = nil }
