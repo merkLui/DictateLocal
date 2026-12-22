@@ -11,6 +11,7 @@ All notable changes to DictateLocal are documented here. The format follows [Kee
 ### Changed
 
 - Improving text on the Mac now uses Enconvo Tidy 1 instead of Spokenly Cleanup. In our German and English test sentences it made fewer mistakes, and it is a smaller download. If the improvement was on, the new model downloads after the update, and the old one is deleted.
+- Improving text on the Mac now also handles self-corrections: "on Tuesday, no, on Wednesday" becomes "on Wednesday". Before, a check kept such sentences as spoken. The check still rejects results that add or change words.
 
 ## [0.2.0] - 2026-12-22
 
