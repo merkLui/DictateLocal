@@ -4,6 +4,10 @@ All notable changes to DictateLocal are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- Cohere Transcribe Large finishes much sooner after a pause, because it gets ready while you speak. After four minutes without dictating, a short sentence is there in about 0.1 instead of 1 second. The text stays the same.
+
 ## [0.3.1] - 2026-12-22
 
 ### Changed
