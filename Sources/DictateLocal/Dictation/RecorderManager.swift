@@ -1,5 +1,6 @@
 import Foundation
 import AVFoundation
+import DictateCore
 
 class RecorderManager: NSObject {
     private var audioEngine: AVAudioEngine?
@@ -16,6 +17,12 @@ class RecorderManager: NSObject {
     private var recordingID = "none"
     /// Changes on every start and cancel, so a delayed stop knows when it is outdated.
     private var recordingGeneration = 0
+    /// Hears the same audio as the session. Only used on the main thread.
+    private var tail = RecordingTail()
+    /// Set from the release until the recording has ended.
+    private var onStopped: (() -> Void)?
+    private var bufferSeconds: TimeInterval = 0
+    private var maxBufferDelay: TimeInterval = 0
 
     // Metering support for live waveform animation
     var isRecording: Bool {
@@ -35,6 +42,10 @@ class RecorderManager: NSObject {
         maxAudioLevel = 0
         isActiveRecording = true
         restartAttempted = false
+        tail = RecordingTail()
+        onStopped = nil
+        bufferSeconds = 0
+        maxBufferDelay = 0
         currentOnAudio = onAudio
         currentOnNoAudio = onNoAudio
 
@@ -65,8 +76,10 @@ class RecorderManager: NSObject {
             }
 
             self.audioEngine = engine
+            let generation = recordingGeneration
+            let latency = inputNode.presentationLatency
 
-            inputNode.installTap(onBus: 0, bufferSize: 2048, format: inputFormat) { [weak self] buffer, _ in
+            inputNode.installTap(onBus: 0, bufferSize: 2048, format: inputFormat) { [weak self] buffer, time in
                 guard let self = self else { return }
                 self.updateAudioLevel(from: buffer)
 
@@ -82,6 +95,19 @@ class RecorderManager: NSObject {
                     ])
                 }
                 self.currentOnAudio?(convertedBuffer)
+
+                guard let channel = convertedBuffer.floatChannelData?[0] else { return }
+                let samples = Array(UnsafeBufferPointer(start: channel, count: Int(convertedBuffer.frameLength)))
+                let seconds = Double(buffer.frameLength) / buffer.format.sampleRate
+                let capturedUntil = time.isHostTimeValid ? AVAudioTime.seconds(forHostTime: time.hostTime) + seconds - latency : nil
+                let delay = capturedUntil.map { ProcessInfo.processInfo.systemUptime - $0 } ?? 0
+                DispatchQueue.main.async {
+                    guard self.recordingGeneration == generation else { return }
+                    self.bufferSeconds = seconds
+                    self.maxBufferDelay = max(self.maxBufferDelay, delay)
+                    self.tail.append(samples, capturedUntil: capturedUntil)
+                    if self.tail.canStop { self.endRecording() }
+                }
             }
 
             let tappedAfter = elapsed()
@@ -103,27 +129,38 @@ class RecorderManager: NSObject {
         }
     }
 
-    /// Keeps the microphone open for `tail` seconds before stopping, so the last word spoken while
-    /// the key goes up is still captured. `completion` runs on the main queue, unless canceled first.
-    func stopRecording(after tail: TimeInterval = 0, completion: @escaping () -> Void) {
+    /// Keeps the microphone open until the speaker is silent, at most for `RecordingTail.limit`, so the last word
+    /// spoken while the key goes up is still captured. `completion` runs on the main queue, unless canceled first.
+    /// - Parameter releasedAt: the system uptime when the shortcut was released.
+    func stopRecording(releasedAt: TimeInterval, completion: @escaping () -> Void) {
         isActiveRecording = false
         currentOnNoAudio = nil
+        onStopped = completion
+        // The audio up to the release is still on its way, so the next buffers decide whether this ends sooner.
+        tail.release(at: releasedAt)
         let generation = recordingGeneration
 
-        DispatchQueue.main.asyncAfter(deadline: .now() + tail) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + RecordingTail.limit) { [weak self] in
             guard let self = self, self.recordingGeneration == generation else { return }
-            if let engine = self.audioEngine, engine.isRunning {
-                engine.inputNode.removeTap(onBus: 0)
-                engine.stop()
-            }
-            self.currentOnAudio = nil
-            self.logStopSummary(reason: "stopped")
-            completion()
+            self.endRecording()
         }
+    }
+
+    private func endRecording() {
+        guard let completion = onStopped else { return }
+        onStopped = nil
+        if let engine = audioEngine, engine.isRunning {
+            engine.inputNode.removeTap(onBus: 0)
+            engine.stop()
+        }
+        currentOnAudio = nil
+        logStopSummary(reason: "stopped")
+        completion()
     }
 
     func cancelRecording() {
         recordingGeneration += 1
+        onStopped = nil
         isActiveRecording = false
         currentOnNoAudio = nil
         audioEngine?.inputNode.removeTap(onBus: 0)
@@ -182,6 +219,8 @@ class RecorderManager: NSObject {
             "reason": reason,
             "durationSeconds": String(format: "%.2f", duration),
             "chunks": audioChunkCount,
+            "bufferSeconds": String(format: "%.3f", bufferSeconds),
+            "maxBufferDelay": String(format: "%.3f", maxBufferDelay),
             "maxLevel": String(format: "%.3f", maxAudioLevel)
         ])
     }

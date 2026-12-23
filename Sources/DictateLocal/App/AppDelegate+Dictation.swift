@@ -58,6 +58,8 @@ extension AppDelegate {
 
     func stopRecordingFlow() {
         guard isRecording, !isProcessing else { return }
+        let releasedAt = ProcessInfo.processInfo.systemUptime
+        releaseTiming = ReleaseTiming(releasedAt: releasedAt)
         isProcessing = true
         textIntegrator.stopWaitingForTarget()
 
@@ -68,8 +70,8 @@ extension AppDelegate {
 
         resetMenuBarIcon()
 
-        // The last word is often still being spoken while the key goes up.
-        recorderManager.stopRecording(after: 0.4) { [weak self] in
+        recorderManager.stopRecording(releasedAt: releasedAt) { [weak self] in
+            self?.releaseTiming?.recordingEndedAt = ProcessInfo.processInfo.systemUptime
             self?.finishRecordingFlow()
         }
     }
@@ -173,8 +175,18 @@ extension AppDelegate {
         }
     }
 
+    /// Logs once per dictation, because a paste can be read after it was already given up.
+    func logReleaseTiming(releasedAt: TimeInterval?, textWasRead: Bool = false) {
+        guard var timing = releaseTiming, timing.releasedAt == releasedAt else { return }
+        releaseTiming = nil
+        if textWasRead { timing.textReadAt = ProcessInfo.processInfo.systemUptime }
+        diagnosticLog("PIPELINE", "releaseTiming", fields: timing.logFields)
+    }
+
     func finish(_ finalText: String, pipelineStart: Date) {
         session = nil
+        releaseTiming?.textReadyAt = ProcessInfo.processInfo.systemUptime
+        let releasedAt = releaseTiming?.releasedAt
         diagnosticLog(
             "PIPELINE",
             "transcribed",
@@ -194,6 +206,7 @@ extension AppDelegate {
         }
 
         guard !finalText.isEmpty else {
+            logReleaseTiming(releasedAt: releasedAt)
             hudWindow?.showErrorToast(title: "No text detected", message: "")
             return
         }
@@ -204,8 +217,14 @@ extension AppDelegate {
         if pastesFinalText {
             textIntegrator.finishLiveTextByPasting(
                 finalText,
-                onSuccess: { [weak self] in self?.hudWindow?.hideHUD() },
-                onFailure: { [weak self] in self?.hudWindow?.showClipboardCapsule(text: finalText) }
+                onSuccess: { [weak self] in
+                    self?.logReleaseTiming(releasedAt: releasedAt, textWasRead: true)
+                    self?.hudWindow?.hideHUD()
+                },
+                onFailure: { [weak self] in
+                    self?.logReleaseTiming(releasedAt: releasedAt)
+                    self?.hudWindow?.showClipboardCapsule(text: finalText)
+                }
             )
             return
         }
@@ -213,6 +232,7 @@ extension AppDelegate {
         if textIntegrator.isTypingLive {
             textIntegrator.whenTypingFinished { [weak self] in
                 guard let self else { return }
+                self.logReleaseTiming(releasedAt: releasedAt)
                 if self.textIntegrator.lostLiveTarget {
                     self.hudWindow?.showClipboardCapsule(text: finalText)
                 } else {
@@ -224,15 +244,18 @@ extension AppDelegate {
 
         // The target was lost mid-dictation or takes a password, so the text is only offered for copying.
         if textIntegrator.lostLiveTarget || textIntegrator.targetIsSecure {
+            logReleaseTiming(releasedAt: releasedAt)
             hudWindow?.showClipboardCapsule(text: finalText)
             return
         }
 
         let result = textIntegrator.finalizeIntegration(
             onSuccess: { [weak self] in
+                self?.logReleaseTiming(releasedAt: releasedAt, textWasRead: true)
                 self?.hudWindow?.hideHUD()
             },
             onFailure: { [weak self] in
+                self?.logReleaseTiming(releasedAt: releasedAt)
                 self?.hudWindow?.showClipboardCapsule(text: self?.textIntegrator.accumulatedText ?? "")
             }
         )

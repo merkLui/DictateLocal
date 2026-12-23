@@ -24,6 +24,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     let cleanup = TidyCleanup()
     var session: DictationSession?
     var previousSessionDone: Task<Void, Never>?
+    /// Set from the release of the shortcut until its times are logged.
+    var releaseTiming: ReleaseTiming?
 
     // Windows
     var hudWindow: HUDWindow?

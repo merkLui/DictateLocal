@@ -4,6 +4,10 @@ All notable changes to DictateLocal are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- The text appears about 0.3 to 0.4 seconds sooner after you stop dictating in a quiet room. The recording now ends as soon as you are silent instead of always 0.4 seconds later. If you are still speaking or there is background noise, it waits up to 0.4 seconds as before, so the last word is kept.
+
 ## [0.3.2] - 2026-12-23
 
 ### Changed

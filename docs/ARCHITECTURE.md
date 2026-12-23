@@ -31,7 +31,7 @@ sequenceDiagram
         App->>Text: type the stable words (LiveText)
     end
     Key->>App: shortcut released
-    App->>Mic: stop after 0.4 s, so the last syllable is kept
+    App->>Mic: stop at silence, at the latest after 0.4 s
     App->>Session: finish
     Session-->>App: final transcript
     App->>App: optional cleanup (Tidy or Claude), guarded
@@ -73,6 +73,10 @@ Chromium-based browsers only expose their text fields through Accessibility afte
 
 ### Finishing
 
+The last word is often still being spoken while the key goes up, so the microphone stays open after the release. `RecordingTail` ends the recording once the audio up to the release has arrived and its last 150 ms are silent. Buffers hold 100 ms and arrive late, so this takes about 0.1 to 0.2 s even when the speaker is already silent. Silence is judged against the speech and the background of the same recording. If the two are too close, the voice is very quiet or there is less than a second of audio, the recording ends 0.4 s after the release, which is also the limit in every other case.
+
+`ReleaseTiming` writes one log line per dictation (`event=releaseTiming`) with the seconds from the release to the end of the recording, to the finished text and to the moment the target app reads it. `DictateBench <file> --large --release <seconds>` measures the first two on a recording, and `--tail fixed` does it with a fixed tail of 0.4 s.
+
 After release, the final transcript goes through these steps in `AppDelegate+Dictation`:
 
 1. **Cleanup** (optional, one of two):
@@ -81,7 +85,7 @@ After release, the final transcript goes through these steps in `AppDelegate+Dic
 2. **`TextCleanup`** removes hesitation sounds and applies the user's replacements. It is deterministic and cannot invent text.
 3. **`ListFormatter`** turns explicit enumerations into lists, unless Claude already did, or the target is a single-line field.
 
-If the text was typed live, `TextIntegrator.whenRewritable` verifies that the field still contains exactly what was typed before replacing it; otherwise the typed text stays. Longer rewrites select the old text from the first difference on (`TailSelection`) and paste over it, so the change shows as one step; fields that do not confirm the selection get the old text deleted first. Text with line breaks is always pasted, because typed line breaks would send chat messages. Pasting uses a lazy pasteboard item, so the user's clipboard is restored right after.
+If the text was typed live, `TextIntegrator.whenRewritable` verifies that the field still contains exactly what was typed before replacing it; otherwise the typed text stays. Longer rewrites select the old text from the first difference on (`TailSelection`) and paste over it, so the change shows as one step; fields that do not confirm the selection get the old text deleted first. Text with line breaks is always pasted, because typed line breaks would send chat messages. Pasting uses a lazy pasteboard item, so the user's clipboard is restored right after. The paste follows almost at once if the target has the keyboard focus, and after 0.12 s if it had to be activated first or typed text was just deleted.
 
 ## Settings and storage
 
