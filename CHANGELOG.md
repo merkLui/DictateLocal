@@ -4,6 +4,8 @@ All notable changes to DictateLocal are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-23
+
 ### Changed
 
 - Cohere Transcribe Large finishes much sooner after a pause, because it gets ready while you speak. After four minutes without dictating, a short sentence is there in about 0.1 instead of 1 second. The text stays the same.
@@ -67,7 +69,8 @@ First public release.
 - Vocabulary replacements for words the model keeps getting wrong.
 - Settings in the style of System Settings, with info buttons that explain each option, including disk and memory use per model.
 
-[Unreleased]: https://github.com/merkLui/DictateLocal/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/merkLui/DictateLocal/compare/v0.3.2...HEAD
+[0.3.2]: https://github.com/merkLui/DictateLocal/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/merkLui/DictateLocal/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/merkLui/DictateLocal/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/merkLui/DictateLocal/compare/v0.1.2...v0.2.0
