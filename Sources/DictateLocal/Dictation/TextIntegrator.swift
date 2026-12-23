@@ -224,7 +224,7 @@ final class TextIntegrator {
             }
             return
         }
-        pasteViaTransientClipboard(canPaste: { [weak self] in
+        pasteViaTransientClipboard(minimumPause: 0.12, canPaste: { [weak self] in
             guard let self else { return false }
             return self.captureGeneration == generation && self.cutIsVisible
         }, onSuccess: onSuccess, onFailure: onFailure)
@@ -501,7 +501,7 @@ final class TextIntegrator {
         }
     }
 
-    private func pasteViaTransientClipboard(activatesTarget: Bool = true, canPaste: @escaping () -> Bool, onSuccess: @escaping () -> Void, onFailure: @escaping () -> Void) {
+    private func pasteViaTransientClipboard(activatesTarget: Bool = true, minimumPause: TimeInterval = 0.01, canPaste: @escaping () -> Bool, onSuccess: @escaping () -> Void, onFailure: @escaping () -> Void) {
         let pasteboard = NSPasteboard.general
         // A paste still waiting to restore the clipboard holds what belongs to the user.
         let previousItems = clipboardToRestore ?? deepCopy(items: pasteboard.pasteboardItems ?? [])
@@ -526,10 +526,14 @@ final class TextIntegrator {
         pasteboard.writeObjects([item])
         let ownChangeCount = pasteboard.changeCount
         latestPasteChangeCount = ownChangeCount
-        if activatesTarget, !targetHasKeyboardFocus { activateInitialTargetApp() }
+        var pause = minimumPause
+        if activatesTarget, !targetHasKeyboardFocus {
+            activateInitialTargetApp()
+            // An app that was just activated needs a moment before it takes the keystroke.
+            pause = 0.12
+        }
 
-        // An app that was just activated needs a moment before it takes the keystroke.
-        DispatchQueue.main.asyncAfter(deadline: .now() + (activatesTarget ? 0.12 : 0.01)) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + pause) {
             guard !IsSecureEventInputEnabled(), canPaste() else { return }
             self.postPasteKeystroke()
         }

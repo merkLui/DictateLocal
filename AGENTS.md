@@ -57,6 +57,14 @@ Resources/                App icon and entitlements
 2. `scripts/build-app.sh` builds without new warnings in files you touched.
 3. For UI changes, run `open dist/DictateLocal.app --args --settings=model` (or `general`, `vocabulary`, `diagnostics`) and look at the page. Quit the installed DictateLocal first, because two copies would share the shortcut.
 4. For changes to recognition or cleanup, run `DictateBench` on a real recording and compare with the previous output.
+5. For changes to what happens after the shortcut is released, alternate the app's rule and the fixed 0.4 s tail: `swift run -c release --build-system native DictateBench recording.wav --large --release <seconds> --runs 10`. The file must go on for at least 0.4 s after the release.
+
+When comparing transcripts or times:
+
+- **Run a control, old against old.** Cohere Large can change words mid-sentence when the recording is only 0.1 s longer; the same rule compared with itself differed in 9 of 486 cases. Only differences beyond the control count.
+- **Use real speech.** `say` voices are fine for timing but hardly show differences in the text. Small real recordings are available without a login through `datasets-server.huggingface.co`: `facebook/multilingual_librispeech` (`german`) and `PolyAI/minds14` (`de-DE`). Do not commit them.
+- **Reference times** for Cohere Large on an M2 Pro with 16 GB, release build, recognition only (median): 0.16 s for a 5.6 s recording, 0.30 s for 14.6 s, 0.42 s for 55 s.
+- **Not covered by the bench:** the microphone and pasting into apps. After a real dictation, read the `releaseTiming` line in the log.
 
 ## Commits and pull requests
 

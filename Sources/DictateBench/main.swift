@@ -5,6 +5,9 @@ import Foundation
 let usage = """
 Usage: DictateBench <file> [--fast]      stream an audio file through the real dictation session
        DictateBench <file> --repeat      run several sessions on one transcriber
+       DictateBench <file> --release <s> [--tail silence|fixed] [--runs <n>]
+                                         play the file in real time, release the shortcut after <s> seconds and time
+                                         the text; without --tail the rule of the app and the fixed 0.4 s alternate
        DictateBench --download <folder>  download a model without loading it
        DictateBench --cleanup <jsonl>    install Tidy and clean each line's "src" field
        DictateBench --lists              format each line from stdin as a list
@@ -15,6 +18,10 @@ Usage: DictateBench <file> [--fast]      stream an audio file through the real d
 let speechModel: SpeechModel = CommandLine.arguments.contains("--ultra") ? .parakeetUltra
     : CommandLine.arguments.contains("--large") ? .cohereLarge
     : CommandLine.arguments.contains("--nano") ? .cohereNano : .nemotron
+
+func option(_ name: String) -> String? {
+    CommandLine.arguments.firstIndex(of: name).flatMap { CommandLine.arguments.dropFirst($0 + 1).first }
+}
 
 func stream(path: String, fast: Bool) async throws {
     let file = try AVAudioFile(forReading: URL(fileURLWithPath: path), commonFormat: .pcmFormatFloat32, interleaved: false)
@@ -133,6 +140,17 @@ if let index = CommandLine.arguments.firstIndex(of: "--claude") {
 } else if let index = CommandLine.arguments.firstIndex(of: "--download") {
     try await speechModel.download(to: URL(fileURLWithPath: CommandLine.arguments[index + 1]))
     print("Download finished")
+} else if CommandLine.arguments.contains("--release") {
+    guard let released = option("--release").flatMap(Double.init) else {
+        print(usage)
+        exit(1)
+    }
+    let rules = option("--tail").map { [TailRule(rawValue: $0)] } ?? TailRule.allCases
+    guard !rules.contains(nil), let runs = Int(option("--runs") ?? "1"), runs > 0 else {
+        print(usage)
+        exit(1)
+    }
+    try await benchRelease(path: CommandLine.arguments[1], released: released, rules: rules.compactMap { $0 }, runs: runs, model: speechModel)
 } else if CommandLine.arguments.contains("--repeat") {
     try await repeatSessions(path: CommandLine.arguments[1])
 } else if CommandLine.arguments.count > 1 {
