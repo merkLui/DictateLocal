@@ -59,6 +59,8 @@ The two are kept apart on purpose. Decoding a growing recording again and again 
 
 Decoding early is fine as long as nothing shows and nothing changes. Nano decodes a long recording in windows of 35 seconds anyway, so `CohereNanoTranscriber` decodes each window as soon as it is full, and only the rest is left when the user stops. Every window is decoded once, from the same audio as at the end, so the text is identical. `CohereLargeTranscriber` does the same with the chunks of its engine, which end at the quietest point between second 30 and 35.
 
+macOS drops Large's weights from memory soon after the last dictation. `CohereLargeTranscriber` therefore runs the engine's own `keepWarm()` about once a second while audio comes in, so they are back before the user stops. A single run at the start is not enough, because they fade again while the user speaks.
+
 Cohere Transcribe Large is the only speech model that does not run through FluidAudio. It uses the engine in `Vendor/cohere-metal`, which maps the weights from disk instead of copying them, so macOS can take that memory back while the model is idle.
 
 To add a batch model, write a transcriber like `CohereNanoTranscriber`, add a case to `SpeechModel` and let the compiler point out the rest. Then update the info button, the README table and `THIRD_PARTY_NOTICES.md`, and compare `DictateBench` output on real recordings: clean speech, background noise, and several short clips.

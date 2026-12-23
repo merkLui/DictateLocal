@@ -11,6 +11,8 @@ public actor CohereLargeTranscriber: SpeechTranscriber {
     static let files = HuggingFaceFiles(repo: "cserb/cohere-transcribe-2.0-metal", revision: "8e3d79bacf991a494d5fa039edcf1b4beafeb391",
                                         small: ["index.json", "vocab.json", "LICENSE"], weights: "weights.bin")
     private static let sampleRate = 16_000
+    /// Once a second keeps the weights in memory. With longer gaps macOS had already dropped some of them again.
+    private static let warmInterval: TimeInterval = 1
 
     private let converter = AudioConverter()
     private var engine: Engine?
@@ -19,6 +21,7 @@ public actor CohereLargeTranscriber: SpeechTranscriber {
     private var samples: [Float] = []
     private var decoded: [String] = []
     private var decodesEarly = true
+    private var lastRun = Date.distantPast
     private var isUnloaded = false
 
     public init() {}
@@ -50,6 +53,7 @@ public actor CohereLargeTranscriber: SpeechTranscriber {
     public func append(_ buffer: AVAudioPCMBuffer) async throws {
         samples.append(contentsOf: try converter.resampleBuffer(buffer))
         decodeFirstChunk()
+        keepWarm()
     }
 
     /// The cuts are the ones `finish` would make in the whole recording, so the text is the same as without this.
@@ -64,6 +68,14 @@ public actor CohereLargeTranscriber: SpeechTranscriber {
         }
     }
 
+    /// macOS drops the weights from memory within seconds of idling, and reading them back takes up to a second.
+    /// Doing that while the user speaks means the last chunk does not have to wait for it.
+    private func keepWarm() {
+        guard let engine, Date().timeIntervalSince(lastRun) >= Self.warmInterval else { return }
+        try? engine.keepWarm()
+        lastRun = Date()
+    }
+
     public func partialTranscript() async -> String {
         ""
     }
@@ -76,7 +88,8 @@ public actor CohereLargeTranscriber: SpeechTranscriber {
     }
 
     private func transcribe(_ audio: [Float], with engine: Engine) throws -> String {
-        try engine.transcribe(audio, mode: .verbatim, language: "de").text
+        defer { lastRun = Date() }
+        return try engine.transcribe(audio, mode: .verbatim, language: "de").text
     }
 
     public func reset() async throws {
