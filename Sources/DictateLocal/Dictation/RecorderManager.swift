@@ -44,8 +44,13 @@ class RecorderManager: NSObject {
 
     private func startAudioEngine(completion: @escaping (Error?) -> Void) {
         do {
+            // Some starts take seconds. The time after each step shows which one was slow.
+            let setupStart = Date()
+            func elapsed() -> String { String(format: "%.3f", Date().timeIntervalSince(setupStart)) }
+
             let engine = AVAudioEngine()
             MicrophoneSelection.apply(to: engine)
+            let selectedAfter = elapsed()
             let inputNode = engine.inputNode
             // After switching devices the node's output format still describes the default
             // microphone, so tap in the selected device's own rate and channel count.
@@ -79,8 +84,18 @@ class RecorderManager: NSObject {
                 self.currentOnAudio?(convertedBuffer)
             }
 
+            let tappedAfter = elapsed()
             engine.prepare()
+            let preparedAfter = elapsed()
             try engine.start()
+            diagnosticLog("AUDIO", "engineStarted", fields: [
+                "recordingId": recordingID,
+                "selectedAfter": selectedAfter,
+                "tappedAfter": tappedAfter,
+                "preparedAfter": preparedAfter,
+                "startedAfter": elapsed(),
+                "restart": restartAttempted
+            ])
             completion(nil)
         } catch {
             perfLog("AUDIO: Failed to start engine: \(error.localizedDescription)")
